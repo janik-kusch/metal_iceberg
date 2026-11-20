@@ -1,0 +1,84 @@
+@font-face {
+    font-family: Mantra;
+    src: url(../fonts/MANTRA\ Regular.ttf);
+}
+
+
+:root{
+    --font-blue: #1f3a4a;
+    --font-body: Mantra;
+    --gradient-bg-1: #e6f2f8;
+    --gradient-bg-2: #17709b;
+    --gradient-bg-3: #1c6b8e;
+    --gradient-bg-4: #1e5470;
+    --gradient-bg-5: #1f3a4a;
+    --gradient-bg-6: #21272d;
+    font-size: 25px;
+}
+
+html{
+    margin: 0; background: #20262b;
+}
+
+body {
+  position: relative;
+  min-height: 100vh;
+  margin: 0;
+}
+
+.title-box{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+}
+
+.title{
+    font-family: var(--font-body);
+    color: var(--font-blue);
+    align-items: center;
+    margin-top: 15;
+    margin-bottom: 0;
+}
+
+.sub-title{
+    font-family: var(--font-body);
+    color:  var(--font-blue);
+    align-items: center;
+    margin: 5;
+}
+
+#wave {
+    position: absolute;
+    top: 100px;
+    left: 0;
+    display: block;
+    width: 100%;
+    height: 500px;
+    pointer-events: none;
+}
+
+.undersea {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2000px;
+    z-index: -1;
+    background: linear-gradient(
+        to bottom,
+        var(--gradient-bg-1) 0%,
+        var(--gradient-bg-2) 30%,
+        var(--gradient-bg-3) 55%,
+        var(--gradient-bg-4) 67%,
+        var(--gradient-bg-5) 85%,
+        var(--gradient-bg-6) 100%
+    );
+}
+
+
+#scroll {
+    position: absolute;
+    top: 2000px
+}
