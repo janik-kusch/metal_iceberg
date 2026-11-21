@@ -17,7 +17,7 @@
 }
 
 html{
-    margin: 0; background: #20262b;
+    margin: 0; background: #21272d;
 }
 
 body {
@@ -26,32 +26,55 @@ body {
   margin: 0;
 }
 
-.title-box{
+.title-box,
+.subtitle-box{
+    height: fit-content;
+    width: auto;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     justify-content: center;
     align-items: center;
-    margin: 0;
+    padding-top: 45px;
+    margin: 0px;
 }
 
 .title{
     font-family: var(--font-body);
     color: var(--font-blue);
     align-items: center;
-    margin-top: 15;
-    margin-bottom: 0;
+    
 }
 
 .sub-title{
     font-family: var(--font-body);
     color:  var(--font-blue);
     align-items: center;
-    margin: 5;
+}
+
+.title-box span, 
+.subtitle-box span{
+    animation: 7s ease-in-out infinite title-bob;
+    display: inline-block;
+    padding-left: 3px;
+    padding-right: 3px;
+    font-size: 53px;
+    color: var(--font-blue);
+}
+
+
+@keyframes title-bob {
+    0%,to {
+        transform: translateY(0)
+    }
+
+    50% {
+        transform: translateY(-9px)
+    }
 }
 
 #wave {
     position: absolute;
-    top: 100px;
+    top: 20vb;
     left: 0;
     display: block;
     width: 100%;
@@ -80,5 +103,6 @@ body {
 
 #scroll {
     position: absolute;
-    top: 2000px
+    top: 5000px
 }
+
