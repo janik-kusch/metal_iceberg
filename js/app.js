@@ -32,5 +32,4 @@ function init() {
     initTitle();
 }
 
-
 init();

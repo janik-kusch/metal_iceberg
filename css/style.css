@@ -1,12 +1,12 @@
 @font-face {
-    font-family: Mantra;
-    src: url(../fonts/MANTRA\ Regular.ttf);
+    font-family: KARIXBY;
+    src: url(../fonts/KARIXBY\ Regular.ttf);
 }
 
 
 :root{
     --font-blue: #1f3a4a;
-    --font-body: Mantra;
+    --font-body: KARIXBY;
     --gradient-bg-1: #e6f2f8;
     --gradient-bg-2: #17709b;
     --gradient-bg-3: #1c6b8e;
@@ -21,9 +21,11 @@ html{
 }
 
 body {
-  position: relative;
-  min-height: 100vh;
-  margin: 0;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-height: 100vh;
+    margin: 0;
 }
 
 .title-box,
@@ -34,7 +36,7 @@ body {
     flex-direction: row;
     justify-content: center;
     align-items: center;
-    padding-top: 45px;
+    padding-top: 30px;
     margin: 0px;
 }
 
@@ -57,10 +59,20 @@ body {
     display: inline-block;
     padding-left: 3px;
     padding-right: 3px;
-    font-size: 53px;
+    
     color: var(--font-blue);
+    z-index: 1;
+    font-family: KARIXBY;
 }
 
+.subtitle-box span{
+    font-size: 5vh;
+    margin-bottom: 10vh;
+}
+
+.title-box span {
+    font-size: 8vh;
+}
 
 @keyframes title-bob {
     0%,to {
@@ -73,13 +85,13 @@ body {
 }
 
 #wave {
-    position: absolute;
-    top: 20vb;
+    position: relative;
     left: 0;
     display: block;
     width: 100%;
-    height: 500px;
+    height: 60vh;
     pointer-events: none;
+    z-index: 0;
 }
 
 .undersea {
@@ -87,12 +99,12 @@ body {
     top: 0;
     left: 0;
     width: 100%;
-    height: 2000px;
+    height: 500vh;
     z-index: -1;
     background: linear-gradient(
         to bottom,
         var(--gradient-bg-1) 0%,
-        var(--gradient-bg-2) 30%,
+        var(--gradient-bg-2) 22%,
         var(--gradient-bg-3) 55%,
         var(--gradient-bg-4) 67%,
         var(--gradient-bg-5) 85%,
@@ -106,3 +118,67 @@ body {
     top: 5000px
 }
 
+
+.bubbles {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1;
+}
+
+
+.bubble {
+    position: relative;
+    left: 300px;
+    bottom: calc(100 * -1)px;
+    width: 500px;
+    height: 500px;
+}
+
+.bubble__body {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: linear-gradient(165deg, #00908d 0%, #14b8ac 35%, #3dffe8 60%, #00ffc2 100%);
+    -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 99%);
+            mask: radial-gradient(closest-side, transparent 78%, #000 99%);
+    animation:  blobber 10s 0s linear infinite;
+    
+    &:after {
+        content: "";
+        display: block;
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        bottom: 5px;
+        left: 5px;
+        z-index: 1;
+        animation:
+            blobber 10s 0s ease-in-out infinite;
+    }
+}
+
+@keyframes blobber {
+    0%   { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+    5%   { border-radius: 51% 49% 52% 48% / 49% 52% 48% 51%; }
+    10%  { border-radius: 53% 47% 51% 49% / 48% 53% 47% 52%; }
+    15%  { border-radius: 52% 48% 53% 47% / 47% 51% 49% 53%; }
+    20%  { border-radius: 54% 46% 51% 49% / 49% 48% 52% 51%; }
+    25%  { border-radius: 52% 48% 49% 51% / 52% 47% 53% 48%; }
+    30%  { border-radius: 49% 51% 48% 52% / 53% 49% 51% 47%; }
+    35%  { border-radius: 47% 53% 50% 50% / 51% 52% 48% 49%; }
+    40%  { border-radius: 46% 54% 52% 48% / 48% 53% 47% 52%; }
+    45%  { border-radius: 48% 52% 53% 47% / 47% 50% 50% 53%; }
+    50%  { border-radius: 51% 49% 54% 46% / 49% 47% 53% 51%; }
+    55%  { border-radius: 53% 47% 52% 48% / 52% 48% 52% 48%; }
+    60%  { border-radius: 52% 48% 49% 51% / 53% 50% 50% 47%; }
+    65%  { border-radius: 49% 51% 47% 53% / 51% 53% 47% 49%; }
+    70%  { border-radius: 47% 53% 48% 52% / 48% 52% 48% 52%; }
+    75%  { border-radius: 48% 52% 51% 49% / 47% 49% 51% 53%; }
+    80%  { border-radius: 50% 50% 53% 47% / 49% 47% 53% 51%; }
+    85%  { border-radius: 52% 48% 52% 48% / 52% 48% 52% 48%; }
+    90%  { border-radius: 51% 49% 50% 50% / 51% 50% 50% 49%; }
+    95%  { border-radius: 50% 50% 51% 49% / 50% 51% 49% 50%; }
+    100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+}
