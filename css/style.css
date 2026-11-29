@@ -120,27 +120,40 @@ body {
 
 .bubble-diagramm {
     position: absolute;
-    top: 200vh;
     width: 100%;
     height: 100vh;
+
+    /* Startblase (pro Diagramm überschreibbar) */
+    --bubble-size: 70vb;
+    --bubble-left: 15%;
+    --bubble-bottom: -10vh;
 }
 
 .bubble {
     position: absolute;
-    left: 15%;
-    bottom: -10vh;
-    width: 70vb;
-    height: 70vb;
     border-radius: 50%;          /* damit nur die runde Fläche klickbar ist */
     cursor: pointer;
-    transition: left 0.6s ease-out, top 0.6s ease-out;   /* für die Bewegung der Kinder */
+    transition: left 0.6s ease-out, top 0.6s ease-out;
 }
 
+/* nur die allererste Blase, bevor sie sich aufteilt */
+.bubble-root {
+    left: var(--bubble-left);
+    bottom: var(--bubble-bottom);
+    width: var(--bubble-size);
+    height: var(--bubble-size);
+}
+
+/* Farben: pro Diagramm über CSS-Variablen einstellbar, die Werte hier sind die Standardfarben */
 .bubble::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(165deg, #00908d 0%, #14b8ac 35%, #3dffe8 60%, #00ffc2 100%);
+    background: linear-gradient(165deg,
+        var(--bubble-1, #00908d) 0%,
+        var(--bubble-2, #14b8ac) 35%,
+        var(--bubble-3, #3dffe8) 60%,
+        var(--bubble-4, #00ffc2) 100%);
     -webkit-mask: radial-gradient(closest-side, transparent 85%, #000 99%);
             mask: radial-gradient(closest-side, transparent 85%, #000 99%);
     animation: blobber 15s 0s linear infinite;
@@ -149,8 +162,27 @@ body {
 .bubble-text,
 .bubble-meter {
     font-family: var(--font-body);
-    color: var(--font-blue);
-    white-space: pre-line;   /* NEU: \n im Text wird zum Zeilenumbruch */
+    color: var(--bubble-text, var(--font-blue));
+    white-space: pre-line;
+}
+
+.bubble-text {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;                                  /* Text liegt über der Füllung */
+}
+
+/* unsichtbares Element, mit dem die Textgröße gemessen wird */
+.bubble-meter {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    visibility: hidden;
+    width: max-content;
+    max-width: 7em;
 }
 
 /* Füllung: Kreis im freien Bereich der Maske (1 - 0.85) / 2 = 7.5 % */
@@ -167,12 +199,14 @@ body {
     left: 0;
     bottom: 0;
     width: 100%;
-    height: 0;                                   /* wird per JS auf den Wert gesetzt */
-    background: linear-gradient(to top, rgba(0, 255, 194, 0.45), rgba(61, 255, 232, 0.3));
+    height: 0;
+    background: linear-gradient(to top,
+        color-mix(in srgb, var(--water-1, #00ffc2) 45%, transparent),
+        color-mix(in srgb, var(--water-2, #3dffe8) 30%, transparent));
     transition: height 1.2s ease-out 0.3s;
 }
 
-/* Wellen: zwei Ebenen, doppelt so breit wie die Blase, damit sie nahtlos durchlaufen */
+/* Wellen: SVG als Maske, die Farbe kommt aus background-color */
 .bubble-fill-level::before,
 .bubble-fill-level::after {
     content: "";
@@ -180,63 +214,35 @@ body {
     left: 0;
     width: 200%;
     height: 14px;
-    background-repeat: repeat-x;
-    background-size: 50% 100%;                   /* 2 Wellenperioden pro Blasenbreite */
+    -webkit-mask-repeat: repeat-x;
+            mask-repeat: repeat-x;
+    -webkit-mask-size: 50% 100%;
+            mask-size: 50% 100%;
 }
 
 .bubble-fill-level::before {
     top: -13px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 0 50 5 T100 5 V10 H0 Z' fill='rgba(0,255,194,0.45)'/%3E%3C/svg%3E");
+    background-color: color-mix(in srgb, var(--water-1, #00ffc2) 45%, transparent);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 0 50 5 T100 5 V10 H0 Z'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 0 50 5 T100 5 V10 H0 Z'/%3E%3C/svg%3E");
     animation: wave-a 6s linear infinite, slosh 4s ease-in-out infinite;
 }
 
 .bubble-fill-level::after {
     top: -9px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 10 50 5 T100 5 V10 H0 Z' fill='rgba(61,255,232,0.3)'/%3E%3C/svg%3E");
+    background-color: color-mix(in srgb, var(--water-2, #3dffe8) 30%, transparent);
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 10 50 5 T100 5 V10 H0 Z'/%3E%3C/svg%3E");
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 10 50 5 T100 5 V10 H0 Z'/%3E%3C/svg%3E");
     animation: wave-b 9s linear infinite, slosh 5.5s ease-in-out infinite reverse;
 }
 
-@keyframes wave-a {
-    from { translate: 0 0; }
-    to   { translate: -50% 0; }
-}
-
-@keyframes wave-b {
-    from { translate: -50% 0; }
-    to   { translate: 0 0; }
-}
-
-/* leichtes Auf und Ab der Oberfläche */
-@keyframes slosh {
-    0%, 100% { transform: translateY(0); }
-    50%      { transform: translateY(3px); }
-}
+@keyframes wave-a { from { translate: 0 0; }    to { translate: -50% 0; } }
+@keyframes wave-b { from { translate: -50% 0; } to { translate: 0 0; } }
+@keyframes slosh  { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 
 @media (prefers-reduced-motion: reduce) {
     .bubble-fill-level::before,
     .bubble-fill-level::after { animation: none; }
-}
-
-.bubble-text {
-    z-index: 1;                                  /* NEU: Text liegt über der Füllung */
-}
-
-.bubble-text {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    pointer-events: none;
-}
-
-/* unsichtbares Element, mit dem die Textgröße gemessen wird */
-.bubble-meter {
-    position: fixed;
-    left: -9999px;
-    top: 0;
-    visibility: hidden;
-    width: max-content;
-    max-width: 7em;              /* ab dieser Breite wird der Text umgebrochen */
 }
 
 @keyframes blobber {
@@ -261,4 +267,29 @@ body {
     90%  { border-radius: 51% 49% 50% 50% / 51% 50% 50% 49%; }
     95%  { border-radius: 50% 50% 51% 49% / 50% 51% 49% 50%; }
     100% { border-radius: 50% 50% 50% 50% / 50% 50% 50% 50%; }
+}
+
+.bubble-deco {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;                                   /* wird per JS eingeblendet */
+    transition: left 0.8s ease-out, top 0.8s ease-out, opacity 0.8s ease-out;
+    animation: deco-float var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.bubble-deco::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(165deg, #00908d 0%, #14b8ac 35%, #3dffe8 60%, #00ffc2 100%);
+    -webkit-mask: radial-gradient(closest-side, transparent 55%, #000 99%);
+            mask: radial-gradient(closest-side, transparent 55%, #000 99%);
+    animation: blobber 15s var(--delay, 0s) linear infinite;
+}
+
+/* sanftes Schweben */
+@keyframes deco-float {
+    0%, 100% { translate: 0 0; }
+    50%      { translate: 0 -8px; }
 }
