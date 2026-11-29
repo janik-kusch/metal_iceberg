@@ -149,11 +149,76 @@ body {
 .bubble-text,
 .bubble-meter {
     font-family: var(--font-body);
-    font-size: 0.8rem;
-    line-height: 1.1;
-    text-align: center;
-    color: #e6f2f8;
-    overflow-wrap: break-word;
+    color: var(--font-blue);
+    white-space: pre-line;   /* NEU: \n im Text wird zum Zeilenumbruch */
+}
+
+/* Füllung: Kreis im freien Bereich der Maske (1 - 0.85) / 2 = 7.5 % */
+.bubble-fill {
+    position: absolute;
+    inset: 7.5%;
+    border-radius: 50%;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.bubble-fill-level {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 0;                                   /* wird per JS auf den Wert gesetzt */
+    background: linear-gradient(to top, rgba(0, 255, 194, 0.45), rgba(61, 255, 232, 0.3));
+    transition: height 1.2s ease-out 0.3s;
+}
+
+/* Wellen: zwei Ebenen, doppelt so breit wie die Blase, damit sie nahtlos durchlaufen */
+.bubble-fill-level::before,
+.bubble-fill-level::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    width: 200%;
+    height: 14px;
+    background-repeat: repeat-x;
+    background-size: 50% 100%;                   /* 2 Wellenperioden pro Blasenbreite */
+}
+
+.bubble-fill-level::before {
+    top: -13px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 0 50 5 T100 5 V10 H0 Z' fill='rgba(0,255,194,0.45)'/%3E%3C/svg%3E");
+    animation: wave-a 6s linear infinite, slosh 4s ease-in-out infinite;
+}
+
+.bubble-fill-level::after {
+    top: -9px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5 Q25 10 50 5 T100 5 V10 H0 Z' fill='rgba(61,255,232,0.3)'/%3E%3C/svg%3E");
+    animation: wave-b 9s linear infinite, slosh 5.5s ease-in-out infinite reverse;
+}
+
+@keyframes wave-a {
+    from { translate: 0 0; }
+    to   { translate: -50% 0; }
+}
+
+@keyframes wave-b {
+    from { translate: -50% 0; }
+    to   { translate: 0 0; }
+}
+
+/* leichtes Auf und Ab der Oberfläche */
+@keyframes slosh {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(3px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bubble-fill-level::before,
+    .bubble-fill-level::after { animation: none; }
+}
+
+.bubble-text {
+    z-index: 1;                                  /* NEU: Text liegt über der Füllung */
 }
 
 .bubble-text {

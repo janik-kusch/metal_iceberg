@@ -39,21 +39,31 @@ const container = document.getElementsByClassName('bubble-diagramm')[0];
 const MIN_SIZE = 20;       // kleinster Durchmesser in px
 const GAP = 2;             // Mindestabstand zwischen Blasen in px
 const SHRINK = 0.8;        // Größenfaktor der Kinder
-const REPLACE_ALL = true;  // true: wie in deinem Code werden alle Blasen ersetzt, false: nur die angeklickte
 const INNER = 0.85;        // Anteil des Radius, in dem der Text Platz hat (passt zur Maske im CSS)
 const TEXT_PAD = 6;        // zusätzlicher Rand um den Text in px
 
+const sum_music_time = 10000;
+
 // Text-Baum: jeder Knoten hat einen Text und optional Kinder
 const ROOT_NODE = {
-  text: 'Metal',
+  text: 'Metal', value: 55,
   children: [
-    { text: 'Thrash Metal', children: [{ text: 'Slayer' }, { text: 'Metallica' }, { text: 'Kreator' }] },
-    { text: 'Doom', children: [{ text: 'Sludge' }, { text: 'Funeral Doom' }] },
-    { text: 'Black Metal' },
-    { text: 'Death Metal', children: [{ text: 'Melodic' }, { text: 'Brutal' }, { text: 'Tech' }] },
-    { text: 'Power Metal' },
+    { text: 'Thrash Metal', value: 35, children: [
+        { text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 } ] },
+    { text: 'Doom', value: 20, children: [
+        { text: 'Sludge', value: 50 }, { text: 'Funeral Doom', value: 30 } ] },
+    { text: 'Black Metal', value: 15 },
+    { text: 'Death Metal', value: 25, children: [
+        { text: 'Melodic', value: 70 }, { text: 'Brutal', value: 45 }, { text: 'Tech', value: 25 } ] },
+    { text: 'Power Metal', value: 5 },
   ],
 };
+
+function linkParents(node, parent = null) {
+  node.parent = parent;
+  (node.children || []).forEach((c) => linkParents(c, node));
+}
+linkParents(ROOT_NODE);
 
 // ---------- Textmessung ----------
 const meter = document.createElement('span');
@@ -61,29 +71,54 @@ meter.className = 'bubble-meter';
 document.body.appendChild(meter);
 
 // Liefert Größe des Textes und den Radius, den eine Blase mindestens braucht
+function label(node) {
+  return node.value == null ? node.text : node.text + '\n' + Math.round(sum_music_time/node.value) + ' Minuten';
+}
+
+// Liefert Größe des Textes und den Radius, den eine Blase mindestens braucht
 function measure(text) {
   meter.textContent = text;
-  const w = Math.ceil(meter.getBoundingClientRect().width) + 1;
-  const h = Math.ceil(meter.getBoundingClientRect().height);
+  const rect = meter.getBoundingClientRect();
+  const w = Math.ceil(rect.width) + 1;
+  const h = Math.ceil(rect.height);
   return { w, h, r: Math.hypot(w, h) / 2 / INNER + TEXT_PAD };
 }
 
-function setText(b, text) {
-  let el = b.querySelector('.bubble-text');
-  if (!el) {
-    el = document.createElement('span');
-    el.className = 'bubble-text';
-    b.appendChild(el);
+// Füllung + Text in die Blase einbauen
+function decorate(b, node) {
+  const txt = label(node);
+
+  const fill = document.createElement('div');
+  fill.className = 'bubble-fill';
+  const level = document.createElement('div');
+  level.className = 'bubble-fill-level';
+  fill.appendChild(level);
+  b.appendChild(fill);
+
+  const el = document.createElement('span');
+  el.className = 'bubble-text';
+  el.textContent = txt;
+  el.style.width = measure(txt).w + 'px';   // gleiche Breite wie beim Messen -> gleicher Umbruch
+  b.appendChild(el);
+}
+
+// Füllung auf den Wert fahren (nur aufrufen, wenn die Blase im DOM ist)
+function startFill(b) {
+  const level = b.querySelector('.bubble-fill-level');
+  if (level && b._node && b._node.value != null) {
+    level.style.height = Math.max(0, Math.min(100, b._node.value)) + '%';
   }
-  el.textContent = text;
-  el.style.width = measure(text).w + 'px';   // gleiche Breite wie beim Messen -> gleicher Umbruch
 }
 
 // Startblase beschriften
 const firstBubble = container.querySelector('.bubble');
 if (firstBubble) {
   firstBubble._node = ROOT_NODE;
-  document.fonts.ready.then(() => setText(firstBubble, ROOT_NODE.text));
+  document.fonts.ready.then(() => {
+    decorate(firstBubble, ROOT_NODE);
+    void firstBubble.offsetWidth;
+    startFill(firstBubble);
+  });
 }
 
 // ---------- Klick ----------
@@ -93,6 +128,12 @@ container.addEventListener('click', (e) => {
   document.fonts.ready.then(() => {            // Schrift muss geladen sein, sonst stimmt die Messung nicht
     if (bubble.isConnected) splitBubble(bubble);
   });
+});
+
+// Rechtsklick auf die Diagrammfläche: eine Ebene zurück
+container.addEventListener('contextmenu', (e) => {
+  e.preventDefault();                          // Browser-Kontextmenü unterdrücken
+  goBack();
 });
 
 // ---------- Positionen ----------
@@ -141,62 +182,85 @@ function findSpot(root, r, allowGrow = false) {
 }
 
 // ---------- Aufteilen ----------
+let rootC = null;   // Mittelpunkt und Radius der allerersten Blase
+let view = null;    // Node, deren Kinder gerade angezeigt werden (null = nur die Wurzel)
+
+// Klick auf eine Blase: ihre Kinder anzeigen
 function splitBubble(bubble) {
   initBubble(bubble);
-  const kids = bubble._node && bubble._node.children;
+  if (!rootC) rootC = bubble._root;
 
-  // Blatt ohne Kinder: nichts zum Aufteilen
-  if (!kids || !kids.length) {
-    if (!REPLACE_ALL) bubble.remove();
-    return;
-  }
+  const node = bubble._node;
+  if (!node || !node.children || !node.children.length) return;   // Blatt: nichts zu tun
 
-  const parent = bubble._c;
-  const root = bubble._root;
-  const n = kids.length;
+  view = node;
+  showNodes(node.children, bubble._c);
+}
 
-  // Wunschgröße pro Kind, aber mindestens so groß wie der Text
-  const base = ((REPLACE_ALL ? root.r : parent.r) / Math.sqrt(n)) * SHRINK;
-  const items = kids
-    .map((node) => {
-      const minR = Math.max(measure(node.text).r, MIN_SIZE / 2);
-      return { node, minR, r: Math.max(base, minR) };
-    })
-    .sort((a, b) => b.r - a.r);   // große zuerst platzieren, das packt besser
-
-  if (REPLACE_ALL) container.replaceChildren();
-  else bubble.remove();
-
-   for (const it of items) {
-    let rr = it.r;
-
-    // 1. Versuch: innerhalb der Wurzelblase, notfalls bis zur Textgröße verkleinern
-    let spot = findSpot(root, rr, false);
-    while (!spot && rr > it.minR) {
-      rr = Math.max(it.minR, rr * 0.9);
-      spot = findSpot(root, rr, false);
+// Rechtsklick: Parent der aktuellen Ebene und seine Nachbarn anzeigen
+function goBack() {
+  if (view === null) return;                  // schon ganz oben
+  const up = view.parent;
+  document.fonts.ready.then(() => {
+    if (!up) {                                // Wurzelkinder -> nur noch die Wurzel
+      view = null;
+      showNodes([ROOT_NODE], rootC);
+    } else {                                  // Parent und seine Geschwister
+      view = up;
+      showNodes(up.children, rootC);
     }
+  });
+}
 
-    // 2. Versuch: kein Platz mehr -> über die Wurzelblase hinaus wachsen lassen
-    if (!spot) spot = findSpot(root, rr, true);
+// Zeigt die Blasen für eine Liste von Nodes; sie starten bei "origin" und schwimmen an ihre Position
+function showNodes(nodes, origin) {
+  const root = rootC;
+  const n = nodes.length;
+  const base = (root.r / Math.sqrt(n)) * SHRINK;
+
+  const items = nodes
+    .map((node) => {
+      const minR = Math.max(measure(label(node)).r, MIN_SIZE / 2);
+      const isRoot = node === ROOT_NODE;      // die Wurzel bekommt wieder ihre Ursprungsgröße
+      return { node, minR, isRoot, r: Math.max(isRoot ? root.r : base, minR) };
+    })
+    .sort((a, b) => b.r - a.r);               // große zuerst platzieren, das packt besser
+
+  container.replaceChildren();
+
+  for (const it of items) {
+    let rr = it.r;
+    let spot;
+
+    if (it.isRoot) {
+      spot = { x: root.x, y: root.y };        // Wurzel sitzt wieder an der Ursprungsstelle
+    } else {
+      // 1. Versuch: innerhalb der Wurzelblase, notfalls bis zur Textgröße verkleinern
+      spot = findSpot(root, rr, false);
+      while (!spot && rr > it.minR) {
+        rr = Math.max(it.minR, rr * 0.9);
+        spot = findSpot(root, rr, false);
+      }
+      // 2. Versuch: über die Wurzelblase hinaus wachsen lassen
+      if (!spot) spot = findSpot(root, rr, true);
+    }
 
     const child = document.createElement('div');
     child.className = 'bubble';
     child.style.width = child.style.height = rr * 2 + 'px';
     child._c = { x: spot.x, y: spot.y, r: rr };
-    child._root = root;        // alle Nachkommen bleiben um die erste Blase herum
+    child._root = root;
     child._node = it.node;
-    setText(child, it.node.text);
+    decorate(child, it.node);
 
-    // Start: Mittelpunkt des Elternteils
-    child.style.left = parent.x - rr + 'px';
-    child.style.top = parent.y - rr + 'px';
+    child.style.left = origin.x - rr + 'px';
+    child.style.top = origin.y - rr + 'px';
     container.appendChild(child);
 
-    void child.offsetWidth;    // Reflow erzwingen, damit die Transition greift
+    void child.offsetWidth;                   // Reflow erzwingen, damit die Transition greift
 
-    // Ziel: gefundene Position
     child.style.left = spot.x - rr + 'px';
     child.style.top = spot.y - rr + 'px';
+    startFill(child);
   }
 }
