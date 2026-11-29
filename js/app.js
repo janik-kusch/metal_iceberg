@@ -32,4 +32,166 @@ function init() {
     initTitle();
 }
 
+
+class DiveBubbles {
+  constructor(options = {}) {
+    // Wer Bewegung reduziert haben möchte, bekommt den Effekt nicht
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    this.o = {
+      count: 45,          // Anzahl der Parallax-Blasen
+      minSize: 8,         // kleinster Durchmesser in px
+      maxSize: 70,        // größter Durchmesser in px
+      burst: 28,          // Anzahl der Blasen im Eintauch-Schwall
+      burstAt: 24,        // ab dieser Scrollposition (px) löst der Schwall aus
+      fadeIn: 0.6,        // Parallax-Blasen sind nach dieser Strecke (in Fensterhöhen) voll sichtbar
+      colors: null,       // optional: ['#…', '#…', '#…', '#…'] wie bei den Diagrammen
+      bgStops: [0, 0.22, 0.55, 0.67, 0.85, 1],   // Positionen der Farbstopps im Verlauf von .undersea
+      darken: 0.65,                              // wie stark die Blasen unten mit dem Hintergrund verschmelzen (0 bis 1)
+      ...options,
+    };
+
+    this.layer = document.createElement('div');
+    this.layer.className = 'dive-layer';
+    this.field = document.createElement('div');
+    this.field.className = 'dive-field';
+    this.layer.appendChild(this.field);
+
+    if (this.o.colors) {
+      this.o.colors.forEach((c, i) => this.layer.style.setProperty('--dive-' + (i + 1), c));
+    }
+
+    // direkt hinter dem Meer-Hintergrund einfügen, damit alles andere darüber liegt
+    const under = document.querySelector('.undersea');
+    if (under) under.after(this.layer);
+    else document.body.prepend(this.layer);
+
+    this.items = Array.from({ length: this.o.count }, () => this.makeBubble());
+    this.burstDone = false;
+    this.ticking = false;
+
+    window.addEventListener('scroll', () => this.request(), { passive: true });
+    new ResizeObserver(() => { this.readBackground(); this.request(); }).observe(document.body);
+    this.readBackground();
+    window.addEventListener('resize', () => { this.readBackground(); this.request(); });
+    this.update();
+  }
+
+  makeBubble() {
+    const t = Math.random();                                       // 0 = fern, 1 = nah
+    const size = this.o.minSize + (this.o.maxSize - this.o.minSize) * t * t;
+    const el = document.createElement('div');
+    el.className = 'dive-bubble';
+    el.style.setProperty('--size', size + 'px');
+    el.style.setProperty('--dur', 5 + Math.random() * 5 + 's');
+    el.style.setProperty('--delay', -Math.random() * 10 + 's');
+    el.style.left = Math.random() * 100 + '%';
+    this.field.appendChild(el);
+
+    return {
+      el,
+      size,
+      k: 0.5 + t * 1.3,                  // Parallax: kleiner 1 = langsamer als die Seite, größer 1 = schneller
+      y0: Math.random(),                 // Startlage im Umlauf
+      phase: Math.random() * Math.PI * 2,
+      amp: 6 + Math.random() * 18,       // seitliches Schwanken in px
+    };
+  }
+
+  request() {
+    if (this.ticking) return;
+    this.ticking = true;
+    requestAnimationFrame(() => { this.ticking = false; this.update(); });
+  }
+
+  update() {
+    const s = window.scrollY;
+    const H = window.innerHeight;
+
+    // je tiefer, desto sichtbarer
+    this.field.style.opacity = Math.min(1, Math.max(0, s / (H * this.o.fadeIn)));
+
+        // Farbe an die aktuelle Tiefe anpassen: Hintergrund in der Bildschirmmitte als Maßstab
+    const p = Math.min(1, Math.max(0, (s + H / 2) / this.bgHeight));
+    const rgb = this.bgAt(p);
+    if (rgb) {
+      this.layer.style.setProperty('--dive-bg', 'rgb(' + rgb.join(',') + ')');
+      this.layer.style.setProperty('--dive-keep', (100 - this.o.darken * 100 * Math.pow(p, 1.3)).toFixed(1) + '%');
+    }
+
+    for (const it of this.items) {
+      const span = H + it.size * 2;                     // Umlaufstrecke: unten raus -> oben rein
+      let y = (it.y0 * span - s * it.k) % span;
+      if (y < 0) y += span;
+      const dx = Math.sin(s * 0.003 + it.phase) * it.amp;
+      it.el.style.transform = `translate3d(${dx}px, ${y - it.size}px, 0)`;
+    }
+
+    // Eintauchen: einmaliger Schwall, sobald man oben anfängt zu scrollen
+    if (!this.burstDone && s > this.o.burstAt) {
+      this.burstDone = true;
+      this.burst();
+    }
+    if (s < 4) this.burstDone = false;                  // wieder ganz oben: nächstes Eintauchen löst erneut aus
+  }
+
+  burst() {
+    for (let i = 0; i < this.o.burst; i++) {
+      const size = this.o.minSize + Math.random() * (this.o.maxSize * 0.8 - this.o.minSize);
+      const el = document.createElement('div');
+      el.className = 'dive-burst';
+      el.style.setProperty('--size', size + 'px');
+      el.style.setProperty('--x', Math.random() * 100 + '%');
+      el.style.setProperty('--dur', 1.8 + Math.random() * 2.2 + 's');
+      el.style.setProperty('--delay', Math.random() * 0.9 + 's');
+      el.style.setProperty('--sway', Math.random() * 80 - 40 + 'px');
+      el.addEventListener('animationend', (e) => {
+        if (e.animationName === 'dive-rise') el.remove();
+      });
+      this.layer.appendChild(el);
+    }
+  }
+
+    // Farben und Höhe des Meer-Hintergrunds einlesen (die gleichen Variablen wie in deinem CSS)
+  readBackground() {
+    const cs = getComputedStyle(document.documentElement);
+    this.bgStops = this.o.bgStops.map((pos, i) => ({
+      pos,
+      rgb: DiveBubbles.parseColor(cs.getPropertyValue('--gradient-bg-' + (i + 1))),
+    }));
+    const under = document.querySelector('.undersea');
+    this.bgHeight = under ? under.offsetHeight : document.documentElement.scrollHeight;
+  }
+
+  static parseColor(str) {
+    const m = str.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return null;
+    let h = m[1];
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+  }
+
+  // Hintergrundfarbe an der Stelle p (0 = Oberfläche, 1 = tiefster Punkt)
+  bgAt(p) {
+    const st = this.bgStops;
+    if (st.some((s) => !s.rgb)) return null;      // Farbe nicht als Hex lesbar: nichts anpassen
+    for (let i = 1; i < st.length; i++) {
+      if (p <= st[i].pos) {
+        const a = st[i - 1];
+        const b = st[i];
+        const t = (p - a.pos) / (b.pos - a.pos);
+        return a.rgb.map((v, j) => Math.round(v + (b.rgb[j] - v) * t));
+      }
+    }
+    return st[st.length - 1].rgb;
+  }
+}
+
+
 init();
+
+new DiveBubbles({
+
+  count: 25,
+  burst: 35,
+});
