@@ -118,45 +118,60 @@ body {
     top: 5000px
 }
 
-
-.bubbles {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 1;
+.bubble-diagramm {
+    position: absolute;
+    top: 200vh;
+    width: 100%;
+    height: 100vh;
 }
-
 
 .bubble {
-    position: relative;
-    left: 300px;
-    bottom: calc(100 * -1)px;
-    width: 500px;
-    height: 500px;
+    position: absolute;
+    left: 15%;
+    bottom: -10vh;
+    width: 70vb;
+    height: 70vb;
+    border-radius: 50%;          /* damit nur die runde Fläche klickbar ist */
+    cursor: pointer;
+    transition: left 0.6s ease-out, top 0.6s ease-out;   /* für die Bewegung der Kinder */
 }
 
-.bubble__body {
+.bubble::before {
+    content: "";
     position: absolute;
     inset: 0;
-    border-radius: 50%;
     background: linear-gradient(165deg, #00908d 0%, #14b8ac 35%, #3dffe8 60%, #00ffc2 100%);
-    -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 99%);
-            mask: radial-gradient(closest-side, transparent 78%, #000 99%);
-    animation:  blobber 10s 0s linear infinite;
-    
-    &:after {
-        content: "";
-        display: block;
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        bottom: 5px;
-        left: 5px;
-        z-index: 1;
-        animation:
-            blobber 10s 0s ease-in-out infinite;
-    }
+    -webkit-mask: radial-gradient(closest-side, transparent 85%, #000 99%);
+            mask: radial-gradient(closest-side, transparent 85%, #000 99%);
+    animation: blobber 15s 0s linear infinite;
+}
+
+.bubble-text,
+.bubble-meter {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    line-height: 1.1;
+    text-align: center;
+    color: #e6f2f8;
+    overflow-wrap: break-word;
+}
+
+.bubble-text {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+}
+
+/* unsichtbares Element, mit dem die Textgröße gemessen wird */
+.bubble-meter {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    visibility: hidden;
+    width: max-content;
+    max-width: 7em;              /* ab dieser Breite wird der Text umgebrochen */
 }
 
 @keyframes blobber {
