@@ -7,9 +7,10 @@ class BubbleDiagram {
             gap: 2,             // Mindestabstand zwischen Blasen in px
             shrink: 0.8,        // Größenfaktor der Kinder
             inner: 0.85,        // Anteil des Radius, in dem der Text Platz hat (passt zur Maske im CSS)
-            textPad: 6,         // zusätzlicher Rand um den Text in px
-            edge: 0,            // Mindestabstand der Blasen zum Rand des Screens in px
+            textPad: 8,         // zusätzlicher Rand um den Text in px
+            edge: 8,            // Mindestabstand der Blasen zum Rand des Screens in px
             onResize: null,     // optional: wird mit der neuen Höhe (px) aufgerufen, wenn sich die Diagrammhöhe ändert
+            randomLeft: true,   // Startblase bekommt eine zufällige horizontale Position, die noch im Screen liegt
             label: (node) => (node.value == null ? node.text : node.text + '\n' + node.value + '%'),
             ...options,
         };
@@ -32,6 +33,13 @@ class BubbleDiagram {
         first.className = 'bubble bubble-root';
         first._node = tree;
         container.appendChild(first);
+        if (this.o.randomLeft) {
+          first.style.visibility = 'hidden';                 // erst zeigen, wenn die Position feststeht
+          this.whenLaidOut(first, () => {
+            this.randomizeStart(first);
+            first.style.visibility = '';
+          });
+        }
         document.fonts.ready.then(() => {
             this.decorate(first, tree);
             void first.offsetWidth;
@@ -74,6 +82,35 @@ class BubbleDiagram {
     const w = Math.ceil(rect.width) + 1;
     const h = Math.ceil(rect.height);
     return { w, h, r: Math.hypot(w, h) / 2 / this.o.inner + this.o.textPad };
+  }
+
+  randomizeStart(el) {
+    const W = this.container.clientWidth;
+    const size = el.offsetWidth;                         // Breite kommt aus --bubble-size
+    if (!W || !size) return;                             // noch kein Layout: CSS-Wert bleibt als Fallback
+    console.log("w");
+
+    const e = this.o.edge;
+    const free = Math.max(0, W - size - 25 * e);          // Platz, um den die Blase seitlich wandern kann
+    const left = Math.max(200, e + Math.random() * free);
+    this.container.style.setProperty('--bubble-left', (left / W * 100).toFixed(2) + '%');
+  }
+
+  whenLaidOut(el, callback) {
+    const ready = () => this.container.clientWidth > 0 && el.offsetWidth > 0;
+
+    if (ready()) {
+      callback();
+      return;
+    }
+
+    const ro = new ResizeObserver(() => {
+      if (!ready()) return;
+      ro.disconnect();                                   // nur einmal ausführen
+      callback();
+    });
+    ro.observe(this.container);
+    ro.observe(el);
   }
 
   decorate(b, node) {
@@ -193,7 +230,7 @@ class BubbleDiagram {
     if (after !== before && this.o.onResize) this.o.onResize(after);
   }
 
-    showNodes(nodes, origin) {
+  showNodes(nodes, origin) {
     const root = this.rootC;
     const key = this.view;                                // identifiziert die Ebene
 
@@ -299,41 +336,93 @@ class BubbleDiagram {
   }
 }
 
-const sum_music_time = 10000;
-const ROOT_NODE = {
-    text: 'Metal', value: 55,
-    children: [
-    { text: 'Thrash Metal', value: 35, children: [
-        { text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 },{ text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 },{ text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 },{ text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 },{ text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 },{ text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 },{ text: 'Slayer', value: 80 }, { text: 'Metallica', value: 60 }, { text: 'Kreator', value: 40 } ] },
-    { text: 'Doom', value: 20, children: [
-        { text: 'Sludge', value: 50 }, { text: 'Funeral Doom', value: 30 } ] },
-    { text: 'Black Metal', value: 15 },
-    { text: 'Death Metal', value: 25, children: [
-        { text: 'Melodic', value: 70 }, { text: 'Brutal', value: 45 }, { text: 'Tech', value: 25 } ] },
-    { text: 'Power Metal', value: 5, children: [
-        { text: 'Epic', value: 40 } ]},
-    ],
+const BASE_COLORS = {
+  bubble: ['#00908d', '#14b8ac', '#3dffe8', '#00ffc2'],
+  water:  ['#00ffc2', '#3dffe8'],
+  text:   '#1f3a4a',
 };
 
-new BubbleDiagram(document.getElementById('diagram-genres'), ROOT_NODE, {
-    colors: {
-    bubble: ['#00908d', '#14b8ac', '#3dffe8', '#00ffc2'],   // 4 Farben des Verlaufs
-    water:  ['#00ffc2', '#3dffe8'],                         // 2 Farben der Wasserfüllung
-    text:   '#1f3a4a',
-    },
-    label: (node) => node.value == null
-    ? node.text
-    : node.text + '\n' + Math.round(sum_music_time * node.value / 100) + ' Minuten',
-});
+const HUE_STEP = 30;
+let callCount = 0;
 
-new BubbleDiagram(document.getElementById('diagram-bands'), ROOT_NODE, {
-    colors: {
-    bubble: ['#8a1c3a', '#b3264a', '#e04a6f', '#ff7a98'],
-    water:  ['#ff4d6d', '#ff8fa3'],
-    text:   '#2b0a14',
-    },
-    label: (node) => node.value == null
-    ? node.text
-    : node.text + '\n' + Math.round(sum_music_time * node.value / 100) + ' Minuten',
+function hexToHsl(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  let s = 0;
+
+  if (d !== 0) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    if (max === r)      h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else                h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  return [h, s, l];
+}
+
+function hslToHex(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+
+  if (h < 60)       [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else              [r, g, b] = [c, 0, x];
+
+  const toHex = v => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+  return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+}
+
+function getColors() {
+  const shift = (callCount * HUE_STEP) % 360;
+  callCount++;
+
+  const shiftColor = hex => {
+    if (shift === 0) return hex; // exakt die Originalfarbe, keine Rundungsfehler
+    const [h, s, l] = hexToHsl(hex);
+    return hslToHex((h + shift) % 360, s, l);
+  };
+
+  return {
+    bubble: BASE_COLORS.bubble.map(shiftColor),
+    water:  BASE_COLORS.water.map(shiftColor),
+    text:   BASE_COLORS.text, // bleibt immer gleich
+  };
+}
+
+let sum_music_time = 0;
+let genres = [];
+fetch("./data/genre_combined.json").then(response => response.json())
+.then(json => {
+  for (genre of json) {
+    if (genre.totalMilliseconds) {
+      sum_music_time = genre.totalMilliseconds;
+      genres = genre.genres;
+    } else {
+      const sum_genre_time = sum_music_time * genre.value / 100;
+      let div = document.createElement("div");
+      div.className = "bubble-diagramm"
+      new BubbleDiagram(div, genre, {
+          colors: getColors(),
+          label: (node) => genres.includes(node.text)
+          ? node.text + '\n' + Math.round(sum_genre_time / 1000 / 60 / 60) + ' Stunden'
+          : node.text + '\n' + Math.round(sum_genre_time * node.value / 100 / 1000 / 60) + ' Minuten',
+      });
+      document.getElementById('diagram-genres').append(div)
+    }
+  } 
+
+  
 });
 
