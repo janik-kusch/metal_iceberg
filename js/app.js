@@ -29,7 +29,10 @@ function initTitle() {
 
 
 function init() {
-    initTitle();
+  initTitle();
+
+  window.addEventListener('scroll', updateTarget, { passive: true });
+  updateTarget(); 
 }
 
 
@@ -39,15 +42,15 @@ class DiveBubbles {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     this.o = {
-      count: 45,          // Anzahl der Parallax-Blasen
-      minSize: 8,         // kleinster Durchmesser in px
-      maxSize: 70,        // größter Durchmesser in px
-      burst: 28,          // Anzahl der Blasen im Eintauch-Schwall
-      burstAt: 24,        // ab dieser Scrollposition (px) löst der Schwall aus
+      count: 50,          // Anzahl der Parallax-Blasen
+      minSize: 5,         // kleinster Durchmesser in px
+      maxSize: 30,        // größter Durchmesser in px
+      burst: 100,          // Anzahl der Blasen im Eintauch-Schwall
+      burstAt: 17,        // ab dieser Scrollposition (px) löst der Schwall aus
       fadeIn: 0.6,        // Parallax-Blasen sind nach dieser Strecke (in Fensterhöhen) voll sichtbar
       colors: null,       // optional: ['#…', '#…', '#…', '#…'] wie bei den Diagrammen
       bgStops: [0, 0.22, 0.55, 0.67, 0.85, 1],   // Positionen der Farbstopps im Verlauf von .undersea
-      darken: 0.65,                              // wie stark die Blasen unten mit dem Hintergrund verschmelzen (0 bis 1)
+      darken: 0.76,                              // wie stark die Blasen unten mit dem Hintergrund verschmelzen (0 bis 1)
       ...options,
     };
 
@@ -132,7 +135,10 @@ class DiveBubbles {
       this.burstDone = true;
       this.burst();
     }
-    if (s < 4) this.burstDone = false;                  // wieder ganz oben: nächstes Eintauchen löst erneut aus
+
+    if (s < 4) {
+      this.burstDone = false;       
+    }           // wieder ganz oben: nächstes Eintauchen löst erneut aus
   }
 
   burst() {
@@ -187,11 +193,119 @@ class DiveBubbles {
   }
 }
 
+function updateTarget() {
+  const progress = Math.min(window.scrollY / FADE_DISTANCE, 1);
+  target = progress * MAX_DEPTH;
+  if (!ticking) {
+    ticking = true;
+    requestAnimationFrame(animate);
+  }
+}
+
+function animate() {
+  current += (target - current) * SMOOTHING;
+  
+  if (Math.abs(target - current) < 0.001) {
+    current = target;
+    ticking = false;
+  } else {
+    requestAnimationFrame(animate);
+  }
+  if (current < 0.51) {
+    filter.style.setProperty('--depth', current.toFixed(3));
+  }
+  blend.style.setProperty('--depth', current.toFixed(3));
+}
+
+const filter = document.querySelector('.water-filter');
+const blend = document.querySelector('.blend')
+
+const FADE_DISTANCE = document.documentElement.scrollHeight - window.innerHeight; // Scroll-Strecke in px, bis der Filter voll da ist
+const MAX_DEPTH = 0.9;        // maximale Stärke (0 bis 1)
+const SMOOTHING = 0.06;     // kleiner = trägeres, weicheres Ein- und Ausblenden
+
+let current = 0;
+let target = 0;
+let ticking = false;
 
 init();
 
-new DiveBubbles({
 
-  count: 25,
-  burst: 35,
+
+const upBtn = document.getElementById('scrollUpBtn');
+const downBtn = document.getElementById('scrollDownBtn');
+const container = document.getElementById('scrollControls');
+const SPEED = 350; // Pixel pro Sekunde – kleiner = langsamer
+const EDGE_TOLERANCE = 2;
+
+const LABEL_UP = '▲ Ascend';
+const LABEL_DOWN = '▼ Dive';
+const LABEL_STOP = '■ Stop';
+
+let direction = 0; // 1 = runter, -1 = hoch, 0 = aus
+let rafId = null;
+let lastTime = 0;
+let pos = 0;
+
+const maxScroll = () =>
+  document.documentElement.scrollHeight - window.innerHeight;
+
+function updateVisibility() {
+  const y = window.scrollY;
+  upBtn.classList.toggle('hidden', y <= EDGE_TOLERANCE);
+  downBtn.classList.toggle('hidden', y >= maxScroll() - EDGE_TOLERANCE);
+}
+
+function step(now) {
+  if (!direction) return;
+  const delta = (now - lastTime) / 1000;
+  lastTime = now;
+  pos += direction * SPEED * delta;
+
+  const max = maxScroll();
+  if (pos >= max || pos <= 0) {
+    window.scrollTo({ top: pos <= 0 ? 0 : max, behavior: 'instant' });
+    stop();
+    return;
+  }
+  window.scrollTo({ top: pos, behavior: 'instant' });
+  rafId = requestAnimationFrame(step);
+}
+
+function start(dir) {
+  stop();
+  direction = dir;
+  pos = window.scrollY;
+  lastTime = performance.now();
+  const activeBtn = dir === 1 ? downBtn : upBtn;
+  activeBtn.classList.add('active');
+  activeBtn.textContent = LABEL_STOP;
+  rafId = requestAnimationFrame(step);
+}
+
+function stop() {
+  direction = 0;
+  cancelAnimationFrame(rafId);
+  upBtn.classList.remove('active');
+  downBtn.classList.remove('active');
+  upBtn.textContent = LABEL_UP;
+  downBtn.textContent = LABEL_DOWN;
+  updateVisibility();
+}
+
+downBtn.addEventListener('click', () => (direction === 1 ? stop() : start(1)));
+upBtn.addEventListener('click', () => (direction === -1 ? stop() : start(-1)));
+
+// Jede Nutzereingabe (außer auf den Buttons selbst) stoppt das Scrollen
+['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(evt => {
+  window.addEventListener(evt, e => {
+    if (direction && !container.contains(e.target)) stop();
+  }, { passive: true });
 });
+
+window.addEventListener('scroll', updateVisibility, { passive: true });
+window.addEventListener('resize', updateVisibility);
+window.addEventListener('load', updateVisibility);
+updateVisibility();
+
+new DiveBubbles();

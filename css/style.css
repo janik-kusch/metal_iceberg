@@ -28,6 +28,129 @@ body {
     margin: 0;
 }
 
+ #scrollControls {
+    --s: 0.4;                       /* Skalierung: 1 = Originalgröße aus Figma (401 × 158 px) */
+    --scroll-bg: #1f3a4a;
+    --scroll-bg-active: #2c5268;
+    --scroll-line: #a9deeb;
+
+    position: fixed;
+    left: 0;
+    top: 40vh;                      /* 2/5 der Bildschirmhöhe */
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  #scrollControls button {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 10px 14px;
+
+    background: var(--scroll-bg);
+    color: #fff;
+    border: solid var(--scroll-line);
+    border-width: calc(5px * var(--s)) calc(5px * var(--s)) calc(5px * var(--s)) 0;
+    border-radius: 0;
+    cursor: pointer;
+    opacity: 0.9;
+    transition: opacity 0.15s, background 0.15s;
+
+    font-family: var(--font-body, 'KARIXBY'), sans-serif;
+    font-size: 3vb;
+    line-height: 1;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+
+  /* Rundung nur an der äußeren rechten Ecke (15px im Design) */
+  #scrollUpBtn   { border-top-right-radius:    calc(15px * var(--s)); }
+  #scrollDownBtn { border-bottom-right-radius: calc(15px * var(--s)); }
+
+  #scrollControls button:hover  { opacity: 1; }
+  #scrollControls button.active { background: var(--scroll-bg-active); opacity: 1; }
+  #scrollControls button.hidden { visibility: hidden; }
+
+.blend {
+    z-index: 5;
+    pointer-events: none;
+    opacity: var(--depth, 0); /* 0 = oben, 1 = volle Tiefe */
+    will-change: opacity;
+    background: radial-gradient(at 50% 45%,#0000 55%,#02040ad9 100%);
+    transition: opacity 2s;
+    position: absolute;
+    inset: 0
+}
+
+.water-filter {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none; /* Klicks gehen durch das Overlay durch */
+  overflow: hidden;
+  opacity: var(--depth, 0); /* 0 = oben, 1 = volle Tiefe */
+  will-change: opacity;
+
+  /* verwaschener Look: leicht unscharf, entsättigt, bläulich */
+  backdrop-filter: blur(1.5px) saturate(0.75) contrast(0.9) brightness(0.92) hue-rotate(-12deg);
+  -webkit-backdrop-filter: blur(1.5px) saturate(0.75) contrast(0.9) brightness(0.92) hue-rotate(-12deg);
+
+  /* Wasserfarbe: oben heller türkis, unten tiefes Blau */
+  background: linear-gradient(
+    to bottom,
+    var(--gradient-bg-2) 0%,
+    var(--gradient-bg-3) 50%,
+    var(--gradient-bg-5) 100%
+  );
+}
+
+/* Lichtstrahlen von der Wasseroberfläche */
+.water-filter::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: repeating-linear-gradient(
+    105deg,
+    transparent 0px,
+    rgba(255, 255, 255, 0.10) 40px,
+    transparent 110px,
+    transparent 180px
+  );
+  mix-blend-mode: soft-light;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+
+/* Vignette + schimmernde Kaustik-Reflexe */
+.water-filter::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.10), transparent 5%),
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.08), transparent 10%),
+    radial-gradient(circle at 50% 50%, transparent 40%, rgba(0, 20, 50, 0.55) 100%);
+  animation: shimmer 6s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from { transform: translateX(-4%) skewX(-3deg); opacity: 0.7; }
+  to   { transform: translateX(4%)  skewX(3deg);  opacity: 1; }
+}
+
+@keyframes shimmer {
+  from { opacity: 0.6; transform: scale(1); }
+  to   { opacity: 1;   transform: scale(1.05); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water-filter::before,
+  .water-filter::after { animation: none; }
+}
+
+
 .title-box,
 .subtitle-box{
     height: fit-content;
@@ -338,3 +461,17 @@ body {
     50%  { transform: translate3d(var(--sway), -65vh, 0) scale(1); }
     100% { transform: translate3d(calc(var(--sway) * -1), -140vh, 0) scale(1.05); opacity: 0; }
 }
+
+.ground {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1500 / 215;
+    margin-top: 10vh;
+  }
+.ground canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }

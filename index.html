@@ -8,6 +8,7 @@
     <script src="./js/canvas.js" defer></script>
     <script src="./js/app.js" defer></script>
     <script src="./js/bubblediagram.js" defer></script>
+    <script src="./js/ground.js" defer></script>
   </head>
 
   <body>
@@ -17,8 +18,17 @@
     <div class="subtitle-box">
         <h2 class="sub-title">A deep dive into my music genres</h2>
     </div>
+    <div id="scrollControls">
+      <button id="scrollUpBtn" aria-label="Automatisch nach oben scrollen">▲ Ascend</button>
+      <button id="scrollDownBtn" aria-label="Automatisch nach unten scrollen">▼ Dive</button>
+    </div>
     <canvas id="wave"></canvas>
     <div class="undersea"></div>
+    <div class="blend"></div>
+    <div class="water-filter"></div>
     <div id="diagram-genres"></div>
+    <div class="ground">
+      <canvas id="mountain"></canvas>
+    </div>
   </body>
 </html>

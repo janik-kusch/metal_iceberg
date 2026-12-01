@@ -8,9 +8,13 @@ class BubbleDiagram {
             shrink: 0.8,        // Größenfaktor der Kinder
             inner: 0.85,        // Anteil des Radius, in dem der Text Platz hat (passt zur Maske im CSS)
             textPad: 8,         // zusätzlicher Rand um den Text in px
-            edge: 8,            // Mindestabstand der Blasen zum Rand des Screens in px
+            edge: 300,            // Mindestabstand der Blasen zum Rand des Screens in px
             onResize: null,     // optional: wird mit der neuen Höhe (px) aufgerufen, wenn sich die Diagrammhöhe ändert
             randomLeft: true,   // Startblase bekommt eine zufällige horizontale Position, die noch im Screen liegt
+            scrollOnNavigate: true,   // beim Vor- und Zurückgehen zur Oberkante des Diagramms scrollen
+            scrollOffset: 0,          // Abstand zum oberen Fensterrand in px (z. B. für eine feste Kopfleiste)
+            scrollMin: 700,           // kürzeste Scroll-Dauer in ms
+            scrollMax: 1700,          // längste Scroll-Dauer in ms
             label: (node) => (node.value == null ? node.text : node.text + '\n' + node.value + '%'),
             ...options,
         };
@@ -75,6 +79,46 @@ class BubbleDiagram {
     if (c.text) s.setProperty('--bubble-text', c.text);
   }
 
+ scrollToTop() {
+    if (!this.o.scrollOnNavigate) return;
+    cancelAnimationFrame(this._scrollRaf);               // laufende Animation abbrechen
+
+    // Ziel wird in jedem Frame neu berechnet, falls sich die Höhe des Diagramms noch ändert
+    const target = () =>
+      Math.max(0, this.container.getBoundingClientRect().top + window.scrollY - this.o.scrollOffset);
+    const jump = (y) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });   // 'instant' überstimmt scroll-behavior im CSS
+
+    const from = window.scrollY;
+    const dist = Math.abs(target() - from);
+    if (dist < 2) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      jump(target());
+      return;
+    }
+
+    const duration = Math.min(this.o.scrollMax, Math.max(this.o.scrollMin, dist * 0.6));
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);   // easeInOutCubic
+    const start = performance.now();
+
+    // Sobald die Person selbst scrollt, hört die Animation auf
+    const events = ['wheel', 'touchstart', 'mousedown', 'keydown'];
+    const cancel = () => {
+      cancelAnimationFrame(this._scrollRaf);
+      events.forEach((ev) => window.removeEventListener(ev, cancel));
+    };
+    events.forEach((ev) => window.addEventListener(ev, cancel, { passive: true }));
+
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const to = target();
+      jump(from + (to - from) * ease(t));
+      if (t < 1) this._scrollRaf = requestAnimationFrame(step);
+      else cancel();                                     // am Ziel: Listener wieder entfernen
+    };
+    this._scrollRaf = requestAnimationFrame(step);
+  }
+
   // ---------- Text ----------
   measure(text) {
     this.meter.textContent = text;
@@ -88,12 +132,11 @@ class BubbleDiagram {
     const W = this.container.clientWidth;
     const size = el.offsetWidth;                         // Breite kommt aus --bubble-size
     if (!W || !size) return;                             // noch kein Layout: CSS-Wert bleibt als Fallback
-    console.log("w");
 
     const e = this.o.edge;
-    const free = Math.max(0, W - size - 25 * e);          // Platz, um den die Blase seitlich wandern kann
-    const left = Math.max(200, e + Math.random() * free);
-    this.container.style.setProperty('--bubble-left', (left / W * 100).toFixed(2) + '%');
+    const free = Math.max(0, W - size - e - 100);          // Platz, um den die Blase seitlich wandern kann
+    const left = Math.min(W-e, e + Math.random() * free);
+    this.container.style.setProperty('--bubble-left', ((left / W) * 100).toFixed(2) + '%');
   }
 
   whenLaidOut(el, callback) {
@@ -207,6 +250,7 @@ class BubbleDiagram {
 
     this.view = node;
     this.showNodes(node.children, bubble._c);
+    this.scrollToTop();
   }
 
   goBack() {
@@ -220,6 +264,7 @@ class BubbleDiagram {
         this.view = up;
         this.showNodes(up.children, this.rootC);
       }
+      this.scrollToTop();
     });
   }
 
@@ -339,10 +384,10 @@ class BubbleDiagram {
 const BASE_COLORS = {
   bubble: ['#00908d', '#14b8ac', '#3dffe8', '#00ffc2'],
   water:  ['#00ffc2', '#3dffe8'],
-  text:   '#1f3a4a',
+  text:   '#ebebeb',
 };
 
-const HUE_STEP = 30;
+const HUE_STEP = 60;
 let callCount = 0;
 
 function hexToHsl(hex) {
@@ -401,6 +446,20 @@ function getColors() {
   };
 }
 
+const UMLAUTS = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'Ä': 'Ae', 'Ö': 'Oe', 'Ü': 'Ue', 'ß': 'ss', 'ẞ': 'SS' };
+
+// ä/ö/ü -> ae/oe/ue, ß -> ss (bei Großbuchstaben in Versalien-Wörtern: MÖTLEY -> MOETLEY)
+function asciiUmlauts(text) {
+  const str = text.normalize('NFC');                    // zerlegte Umlaute (a + ¨) zusammenführen
+  const isCaps = (ch) => !!ch && ch === ch.toUpperCase() && ch !== ch.toLowerCase();
+
+  return str.replace(/[äöüÄÖÜßẞ]/g, (c, i) => {
+    const r = UMLAUTS[c];
+    if (c === c.toLowerCase()) return r;                // klein: ae, oe, ue, ss
+    return isCaps(str[i + 1]) || isCaps(str[i - 1]) ? r.toUpperCase() : r;   // Östen -> Oesten
+  });
+}
+
 let sum_music_time = 0;
 let genres = [];
 fetch("./data/genre_combined.json").then(response => response.json())
@@ -410,14 +469,15 @@ fetch("./data/genre_combined.json").then(response => response.json())
       sum_music_time = genre.totalMilliseconds;
       genres = genre.genres;
     } else {
-      const sum_genre_time = sum_music_time * genre.value / 100;
       let div = document.createElement("div");
       div.className = "bubble-diagramm"
       new BubbleDiagram(div, genre, {
           colors: getColors(),
-          label: (node) => genres.includes(node.text)
-          ? node.text + '\n' + Math.round(sum_genre_time / 1000 / 60 / 60) + ' Stunden'
-          : node.text + '\n' + Math.round(sum_genre_time * node.value / 100 / 1000 / 60) + ' Minuten',
+          label: (node) => asciiUmlauts(
+            genres.includes(node.text)
+              ? node.text + '\n' + Math.round(node.value_base / 1000 / 60 / 60) + ' Stunden'
+              : node.text + '\n' + Math.round(node.value_base / 1000 / 60) + ' Minuten'
+          ),
       });
       document.getElementById('diagram-genres').append(div)
     }
