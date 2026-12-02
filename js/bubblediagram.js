@@ -470,7 +470,8 @@ fetch("./data/genre_combined.json").then(response => response.json())
       genres = genre.genres;
     } else {
       let div = document.createElement("div");
-      div.className = "bubble-diagramm"
+      div.className = "bubble-diagramm";
+      div.id = genre.text;
       new BubbleDiagram(div, genre, {
           colors: getColors(),
           label: (node) => asciiUmlauts(

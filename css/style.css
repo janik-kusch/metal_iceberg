@@ -177,7 +177,8 @@ body {
 }
 
 .title-box span, 
-.subtitle-box span{
+.subtitle-box span,
+.kelp-label span{
     animation: 7s ease-in-out infinite title-bob;
     display: inline-block;
     padding-left: 3px;
@@ -186,6 +187,22 @@ body {
     color: var(--font-blue);
     z-index: 1;
     font-family: KARIXBY;
+}
+
+.kelp-label span {
+    padding-left: 0;
+    padding-right: 0;
+    color: #fff;
+}
+
+.kelp-label {
+    text-decoration: none;
+    cursor: pointer;
+    line-height: 1.3;
+}
+.kelp-label:hover span,
+.kelp-label:focus-visible span {
+    color: #fff;   /* oder eine andere Hervorhebung */
 }
 
 .subtitle-box span{
