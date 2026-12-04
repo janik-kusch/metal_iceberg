@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Metal Iceberg</title>
     <link rel="stylesheet" href="css/style.css"> 
-    <script src="./js/canvas.js" defer></script>
+    <script src="./js/controls.js" defer></script>
     <script src="./js/app.js" defer></script>
     <script src="./js/bubblediagram.js" defer></script>
+    <script src="./js/canvas.js" defer></script>
     <script src="./js/ground.js" defer></script>
   </head>
 
@@ -18,10 +19,20 @@
     <div class="subtitle-box">
         <h2 class="sub-title">A deep dive into my music genres</h2>
     </div>
-    <div id="scrollControls">
-      <button id="scrollUpBtn" aria-label="Automatisch nach oben scrollen">▲ Ascend</button>
-      <button id="scrollDownBtn" aria-label="Automatisch nach unten scrollen">▼ Dive</button>
+    <div id="scrollBar">
+    <div id="funfactsPanel" class="panel">
+      <div id="funfactText" class="fact"></div>
     </div>
+
+    <div id="scrollControls">
+      <button id="scrollUpBtn" aria-label="Automatisch nach oben scrollen">▲ ascend</button>
+      <button id="scrollStopBtn" aria-label="Scrollen stoppen" disabled>■ stop</button>
+      <button id="scrollDownBtn" aria-label="Automatisch nach unten scrollen">▼ dive</button>
+    </div>
+
+    <div id="depthPanel" class="panel">0 meter</div>
+  </div>
+
     <canvas id="wave"></canvas>
     <div class="undersea"></div>
     <div class="blend"></div>

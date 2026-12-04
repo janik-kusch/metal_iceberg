@@ -2,7 +2,7 @@ const ground_canvas = document.getElementById('mountain');
 const ground_ctx = ground_canvas.getContext('2d');
 
 // Referenzraum 1500 x 215 (Proportionen aus dem Screenshot)
-const ground_W = 1500, ground_H = 215;
+const ground_W = 1500, ground_H = 1500;
 
 // Obere Kontur der Form (x, y) – von links nach rechts
 const ground_ridge = [
@@ -61,7 +61,7 @@ const KELP_DEFAULTS = {
   hoursPerTile: 2,        // pro 5 Stunden ein weiteres Kelpbild
   tileWidthRatio: 0.065,  // Breite eines Kelpbildes relativ zur Breite von .ground
   overlap: 0.04,          // Überlappung der gestapelten Bilder (0 = keine)
-  baseY: 0.35,            // Fußpunkt im Boden: 0 = Oberkante, 1 = Unterkante von .ground
+  baseY: 0.20,            // Fußpunkt im Boden: 0 = Oberkante, 1 = Unterkante von .ground
   baseJitter: 0.12,       // zufällige Variation des Fußpunkts (Anteil der Bodenhöhe)
   fontFamily: 'KARIXBY',
   minTopMargin: '10vh',   // dein bisheriger margin-top aus dem CSS als Untergrenze
@@ -80,7 +80,7 @@ const KELP_DEFAULTS = {
   startMonth: 1,            // 1 = Januar
   sliderEdge: 16,           // Abstand des Bildes zum linken/rechten Rand in px
   sliderHandleHeight: 98,   // Höhe des Regler-Bildes in px (Breite folgt dem Seitenverhältnis)
-  sliderBottom: 16,         // Abstand des Reglers zur Unterkante von .ground
+  sliderBottom: 150,         // Abstand des Reglers zur Unterkante von .ground
   snap: true,               // beim Loslassen auf den nächsten Monat einrasten
   sliderLabelSize: 20,   // Schriftgröße des Monatsnamens in px
   monthNames: ['January', 'February', 'March', 'April', 'May', 'June',
