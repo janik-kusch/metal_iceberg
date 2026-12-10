@@ -275,6 +275,8 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
   let handleW = handleH * sliderImg.naturalWidth / sliderImg.naturalHeight;
   let labelH = Math.ceil(sliderLabelSize * 1.3);
   let labelGap = 6 * scale;
+  let hintW = handleH * 0.65;
+  let hintH = handleH * 0.37;
 
   const handle = document.createElement('img');
   handle.className = 'month-handle';
@@ -289,6 +291,17 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
     willChange: 'transform',
   });
   ground.appendChild(handle);
+
+  const hint = document.createElement('span');
+  hint.className = 'month-slider-hint';
+  hint.setAttribute('aria-hidden', 'true');
+  const hintSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  hintSvg.setAttribute('viewBox', '0 0 64 36');
+  const hintPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  hintPath.setAttribute('d', 'M2 18H60M44 3L60 18L44 33');
+  hintSvg.appendChild(hintPath);
+  hint.appendChild(hintSvg);
+  ground.appendChild(hint);
 
   const label = document.createElement('div');
   label.className = 'month-label';
@@ -309,9 +322,14 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
     handleW = handleH * sliderImg.naturalWidth / sliderImg.naturalHeight;
     labelH = Math.ceil(sliderLabelSize * 1.3);
     labelGap = 6 * scale;
+    hintW = handleH * 0.65;
+    hintH = handleH * 0.37;
     handle.style.width = `${handleW}px`;
     handle.style.height = `${handleH}px`;
     handle.style.bottom = `${sliderBottom + labelH + labelGap}px`;
+    hint.style.width = `${hintW}px`;
+    hint.style.height = `${hintH}px`;
+    hint.style.bottom = `${sliderBottom + labelH + labelGap + (handleH - hintH) / 2}px`;
     label.style.bottom = `${sliderBottom}px`;
     label.style.fontSize = `${sliderLabelSize}px`;
   };
@@ -330,6 +348,7 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
     const { min, len } = range();
     const left = min + p * len;
     handle.style.transform = `translateX(${left}px)`;
+    hint.style.transform = `translateX(${left + handleW + 12 * scale}px)`;
 
     // Monatsname mittig unter dem Bild, aber innerhalb der Ränder
     label.textContent = asciiUmlauts(cfg.monthNames[monthFromP()]);
@@ -346,6 +365,7 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
 
   handle.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return; // nur linke Maustaste
+    hint.classList.add('is-hidden');
     dragging = true;
     startX = e.clientX;
     startP = p;

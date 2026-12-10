@@ -49,6 +49,17 @@ function initTitle() {
 function init() {
   initTitle();
 
+  const tutorialIntro = document.querySelector('.tutorial-intro');
+  if (tutorialIntro) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        tutorialIntro.classList.add('is-visible');
+        observer.disconnect();
+      }
+    }, { threshold: 0.1 });
+    observer.observe(tutorialIntro);
+  }
+
   window.addEventListener('scroll', updateTarget, { passive: true });
   updateTarget(); 
 }

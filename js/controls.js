@@ -5,7 +5,7 @@ const controls = document.getElementById('scrollControls');
 const depthEl = document.getElementById('depthPanel');
 const factEl = document.getElementById('funfactText');
 
-const SPEED = 400;            // Pixel pro Sekunde – kleiner = langsamer
+const SPEED = 250;            // Pixel pro Sekunde – kleiner = langsamer
 const EDGE_TOLERANCE = 2;
 
 // Tiefe: 1 gescrollter Pixel = METERS_PER_PIXEL Meter.
