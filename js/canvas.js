@@ -3,12 +3,17 @@ const ctx = canvas.getContext('2d');
 
 let w = 0;
 let h = 0;
+let referenceScale = 1;
+let visible = false;
+let running = false;
+let frameId = 0;
+let frameTimer = 0;
 
 /*
   Wellen: halbtransparente Überlagerungen, die mit dem Hintergrund-Verlauf verschwimmen.
 */
 const LAYERS = [
-  // y: Lage (Anteil der Canvas-Höhe), amp: Auslenkung in px, len: Wellenlänge-Faktor,
+  // y: Lage (Anteil der Canvas-Höhe), amp: Auslenkung im Referenzlayout, len: Wellenlänge-Faktor,
   // speed: Geschwindigkeit, color: RGB, alpha: Deckkraft an der Oberkante
   { y: 0.62, amp: 18, len: 0.0060, speed:  0.00060, color: '255,255,255', alpha: 0.10 },
   { y: 0.69, amp: 24, len: 0.0045, speed: -0.00045, color: '255,255,255', alpha: 0.07 },
@@ -57,7 +62,9 @@ const ICE_CRACKS = [
 let fills = [];
 
 function resize() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dprCap = document.documentElement.classList.contains('low-performance') ? 1 : 1.5;
+  const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+  referenceScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 25;
   w = canvas.clientWidth;
   h = canvas.clientHeight;
   canvas.width = w * dpr;
@@ -65,24 +72,26 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   fills = LAYERS.map(l => {
-    const g = ctx.createLinearGradient(0, h * l.y - l.amp, 0, h);
+    const g = ctx.createLinearGradient(0, h * l.y - l.amp * referenceScale, 0, h);
     g.addColorStop(0, `rgba(${l.color}, ${l.alpha})`);
     g.addColorStop(1, `rgba(${l.color}, 0)`);
     return g;
   });
+  draw(performance.now());
 }
 
 function waveY(layer, x, t) {
   return h * layer.y
-    + Math.sin(x * layer.len + t * layer.speed) * layer.amp
-    + Math.sin(x * layer.len * 2.3 - t * layer.speed * 1.6) * layer.amp * 0.4;
+    + Math.sin(x * layer.len + t * layer.speed) * layer.amp * referenceScale
+    + Math.sin(x * layer.len * 2.3 - t * layer.speed * 1.6) * layer.amp * referenceScale * 0.4;
 }
 
 function drawLayer(i, t) {
   const layer = LAYERS[i];
+  const step = Math.max(6, Math.ceil(w / 360));
   ctx.beginPath();
   ctx.moveTo(0, h);
-  for (let x = 0; x <= w; x += 4) ctx.lineTo(x, waveY(layer, x, t));
+  for (let x = 0; x <= w; x += step) ctx.lineTo(x, waveY(layer, x, t));
   ctx.lineTo(w, h);
   ctx.closePath();
   ctx.fillStyle = fills[i];
@@ -92,8 +101,8 @@ function drawLayer(i, t) {
 // Pfad aus Foto-Koordinaten: (0,0)-Punkt des Fotos -> x0, y0 = Wasserlinie
 function tracePath(points, x0, y0, k, close) {
   ctx.beginPath();
-  points.forEach(([px, py], i) => {
-    const x = x0 + px * k;
+  points.forEach(([pointX, py], i) => {
+    const x = x0 + pointX * k;
     const y = y0 + (py - PHOTO_WATERLINE) * k;
     i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
   });
@@ -101,19 +110,20 @@ function tracePath(points, x0, y0, k, close) {
 }
 
 function drawIce(t) {
-  const y0 = h * LAYERS[ICE_CLIP_LAYER].y + Math.sin(t * 0.0008) * 4; // Wasserlinie + leichtes Wippen
+  const y0 = h * LAYERS[ICE_CLIP_LAYER].y + Math.sin(t * 0.0008) * 4 * referenceScale; // Wasserlinie + leichtes Wippen
 
   // Skalierung: max. 85 % der Breite, aber die Höhe muss in das Canvas passen
-  const k  = Math.min((w * 0.5) / PHOTO_W, (y0 - 20) / (PHOTO_WATERLINE - PHOTO_TOP));
+  const k  = Math.min((w * 0.5) / PHOTO_W, (y0 - 20 * referenceScale) / (PHOTO_WATERLINE - PHOTO_TOP));
   const x0 = (w - PHOTO_W * k) / 2; // horizontal zentriert
 
   ctx.save();
 
   // Clip: nur der Bereich ÜBER der Wellenoberkante bleibt sichtbar
   const clipLayer = LAYERS[ICE_CLIP_LAYER];
+  const step = Math.max(6, Math.ceil(w / 360));
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  for (let x = 0; x <= w; x += 4) ctx.lineTo(x, waveY(clipLayer, x, t));
+  for (let x = 0; x <= w; x += step) ctx.lineTo(x, waveY(clipLayer, x, t));
   ctx.lineTo(w, 0);
   ctx.closePath();
   ctx.clip();
@@ -142,23 +152,53 @@ function drawIce(t) {
   // feine Kontur
   tracePath(ICE_OUTLINE, x0, y0, k, true);
   ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 1.5 * referenceScale;
   ctx.stroke();
 
   ctx.restore();
 }
 
-function frame(t) {
+function draw(t) {
   ctx.clearRect(0, 0, w, h);
 
   // Reihenfolge: hintere Wellen -> Eis -> vordere Wellen
   for (let i = 0; i < ICE_CLIP_LAYER; i++) drawLayer(i, t);
   drawIce(t);
   for (let i = ICE_CLIP_LAYER; i < LAYERS.length; i++) drawLayer(i, t);
+}
 
-  requestAnimationFrame(frame);
+function frame(t) {
+  frameId = 0;
+  if (!running) return;
+  draw(t);
+  frameTimer = window.setTimeout(() => {
+    frameTimer = 0;
+    if (running) frameId = requestAnimationFrame(frame);
+  }, document.documentElement.classList.contains('low-performance') ? 1000 / 20 : 1000 / 30);
+}
+
+function updateAnimationState() {
+  const shouldRun = visible
+    && document.visibilityState === 'visible'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (shouldRun === running) return;
+  running = shouldRun;
+  if (running) {
+    frameId = requestAnimationFrame(frame);
+  } else {
+    clearTimeout(frameTimer);
+    cancelAnimationFrame(frameId);
+    frameTimer = 0;
+    frameId = 0;
+  }
 }
 
 resize();
-addEventListener('resize', resize);
-requestAnimationFrame(frame);
+window.addEventListener('resize', resize);
+window.addEventListener('performancequalitychange', resize);
+document.addEventListener('visibilitychange', updateAnimationState);
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', updateAnimationState);
+new IntersectionObserver(entries => {
+  visible = entries[0].isIntersecting;
+  updateAnimationState();
+}).observe(canvas);

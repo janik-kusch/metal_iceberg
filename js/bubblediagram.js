@@ -2,25 +2,29 @@ class BubbleDiagram {
     constructor(container, tree, options = {}) {
         this.container = container;
         this.tree = tree;
+        this.scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 25;
         this.o = {
-            minSize: 20,        // kleinster Durchmesser in px
-            gap: 2,             // Mindestabstand zwischen Blasen in px
+            minSize: 20,        // kleinster Durchmesser im Referenzlayout
+            gap: 2,             // Mindestabstand im Referenzlayout
             shrink: 0.8,        // Größenfaktor der Kinder
             inner: 0.85,        // Anteil des Radius, in dem der Text Platz hat (passt zur Maske im CSS)
-            textPad: 8,         // zusätzlicher Rand um den Text in px
-            edge: 300,            // Mindestabstand der Blasen zum Rand des Screens in px
-            onResize: null,     // optional: wird mit der neuen Höhe (px) aufgerufen, wenn sich die Diagrammhöhe ändert
+            textPad: 8,         // zusätzlicher Rand um den Text im Referenzlayout
+            edge: 300,          // Mindestabstand zum Rand im Referenzlayout
+            onResize: null,     // optional: wird mit der neuen CSS-Pixelhöhe aufgerufen
             randomLeft: true,   // Startblase bekommt eine zufällige horizontale Position, die noch im Screen liegt
             scrollOnNavigate: true,   // beim Vor- und Zurückgehen zur Oberkante des Diagramms scrollen
-            scrollOffset: 0,          // Abstand zum oberen Fensterrand in px (z. B. für eine feste Kopfleiste)
+            scrollOffset: 0,          // Abstand zum oberen Fensterrand im Referenzlayout
             scrollMin: 700,           // kürzeste Scroll-Dauer in ms
             scrollMax: 1700,          // längste Scroll-Dauer in ms
             label: (node) => (node.value == null ? node.text : node.text + '\n' + node.value + '%'),
             ...options,
         };
+        window.addEventListener('resize', () => {
+          this.scale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 25;
+        });
 
         this.places = new Map();   // gemerkte Positionen: Node -> { x, y, r }
-        this.heights = new Map();  // gemerkte Mindesthöhe pro Ebene: Node (oder null für die Wurzel) -> px
+        this.heights = new Map();  // gemerkte Mindesthöhe pro Ebene in CSS-Pixeln
         this.rootC = null;         // Mittelpunkt und Radius der allerersten Blase
         this.view = null;          // Node, deren Kinder gerade angezeigt werden (null = nur die Wurzel)
 
@@ -79,13 +83,17 @@ class BubbleDiagram {
     if (c.text) s.setProperty('--bubble-text', c.text);
   }
 
+  responsiveScale() {
+    return this.scale;
+  }
+
  scrollToTop() {
     if (!this.o.scrollOnNavigate) return;
     cancelAnimationFrame(this._scrollRaf);               // laufende Animation abbrechen
 
     // Ziel wird in jedem Frame neu berechnet, falls sich die Höhe des Diagramms noch ändert
     const target = () =>
-      Math.max(0, this.container.getBoundingClientRect().top + window.scrollY - this.o.scrollOffset);
+      Math.max(0, this.container.getBoundingClientRect().top + window.scrollY - this.o.scrollOffset * this.responsiveScale());
     const jump = (y) => window.scrollTo({ top: y, left: 0, behavior: 'instant' });   // 'instant' überstimmt scroll-behavior im CSS
 
     const from = window.scrollY;
@@ -125,7 +133,28 @@ class BubbleDiagram {
     const rect = this.meter.getBoundingClientRect();
     const w = Math.ceil(rect.width) + 1;
     const h = Math.ceil(rect.height);
-    return { w, h, r: Math.hypot(w, h) / 2 / this.o.inner + this.o.textPad };
+    return { w, h, r: Math.hypot(w, h) / 2 / this.o.inner + this.o.textPad * this.responsiveScale() };
+  }
+
+  measureMany(texts) {
+    const meters = texts.map((text) => {
+      const meter = document.createElement('span');
+      meter.className = 'bubble-meter';
+      meter.textContent = text;
+      return meter;
+    });
+    const fragment = document.createDocumentFragment();
+    meters.forEach((meter) => fragment.appendChild(meter));
+    this.container.appendChild(fragment);
+    const scale = this.responsiveScale();
+    const results = meters.map((meter) => {
+      const rect = meter.getBoundingClientRect();
+      const w = Math.ceil(rect.width) + 1;
+      const h = Math.ceil(rect.height);
+      return { w, h, r: Math.hypot(w, h) / 2 / this.o.inner + this.o.textPad * scale };
+    });
+    meters.forEach((meter) => meter.remove());
+    return results;
   }
 
   randomizeStart(el) {
@@ -133,8 +162,8 @@ class BubbleDiagram {
     const size = el.offsetWidth;                         // Breite kommt aus --bubble-size
     if (!W || !size) return;                             // noch kein Layout: CSS-Wert bleibt als Fallback
 
-    const e = this.o.edge;
-    const free = Math.max(0, W - size - e - 100);          // Platz, um den die Blase seitlich wandern kann
+    const e = this.o.edge * this.responsiveScale();
+    const free = Math.max(0, W - size - e - 100 * this.responsiveScale()); // Platz, um die Blase seitlich wandern kann
     const left = Math.min(W-e, e + Math.random() * free);
     this.container.style.setProperty('--bubble-left', ((left / W) * 100).toFixed(2) + '%');
   }
@@ -156,7 +185,7 @@ class BubbleDiagram {
     ro.observe(el);
   }
 
-  decorate(b, node) {
+  decorate(b, node, measuredWidth = null) {
     const txt = this.o.label(node);
 
     const fill = document.createElement('div');
@@ -169,7 +198,7 @@ class BubbleDiagram {
     const el = document.createElement('span');
     el.className = 'bubble-text';
     el.textContent = txt;
-    el.style.width = this.measure(txt).w + 'px';
+    el.style.width = (measuredWidth === null ? this.measure(txt).w : measuredWidth) + 'px';
     b.appendChild(el);
   }
 
@@ -195,47 +224,50 @@ class BubbleDiagram {
   }
 
   // liegt die ganze Blase innerhalb des Screens?
-  inBounds(x, y, r) {
-    const { w, h } = this.bounds();
-    const e = this.o.edge;
+  inBounds(x, y, r, bounds = this.bounds()) {
+    const { w, h } = bounds;
+    const e = this.o.edge * this.scale;
     return x - r >= e && x + r <= w - e && y - r >= e && y + r <= h - e;
   }
 
   fits(x, y, r, others) {
+    const gap = this.o.gap * this.scale;
     for (const c of others) {
-      if (Math.hypot(x - c.x, y - c.y) < r + c.r + this.o.gap) return false;
+      if (Math.hypot(x - c.x, y - c.y) < r + c.r + gap) return false;
     }
     return true;
   }
 
-  findSpot(root, r, allowGrow = false) {
-    const others = [...this.container.querySelectorAll('.bubble')].map((b) => b._c).filter(Boolean);
-    const { w, h } = this.bounds();
+  findSpot(root, r, allowGrow = false, additionalPositions = []) {
+    const others = additionalPositions;
+    const bounds = this.bounds();
+    const { w, h } = bounds;
+    if (allowGrow) {
+      const edge = this.o.edge * this.scale;
+      const minX = edge + r;
+      const maxX = w - edge - r;
+      const minY = edge + r;
+      const maxY = h - edge - r;
+      if (minX > maxX || minY > maxY) return null;
 
-    // weitester Punkt des Screens, vom Mittelpunkt der Wurzel aus gesehen: darüber hinaus gibt es nichts mehr zu suchen
-    const reach = Math.max(
-      Math.hypot(root.x, root.y),
-      Math.hypot(w - root.x, root.y),
-      Math.hypot(root.x, h - root.y),
-      Math.hypot(w - root.x, h - root.y)
-    );
-
-    const step = Math.max(r * 0.25, 4);
-    const maxRounds = allowGrow ? 500 : 1;
-
-    for (let round = 0; round < maxRounds; round++) {
-      const maxDist = root.r - r + round * step;
-      if (maxDist < 0) continue;
-      if (maxDist - step > reach) break;
-
-      for (let i = 0; i < 80; i++) {
-        const angle = Math.random() * 2 * Math.PI;
-        const dist = Math.sqrt(Math.random()) * maxDist;
-        const x = root.x + Math.cos(angle) * dist;
-        const y = root.y + Math.sin(angle) * dist;
-        if (!this.inBounds(x, y, r)) continue;            // außerhalb des Screens: verwerfen
+      const attempts = Math.min(240, 80 + others.length * 5);
+      for (let i = 0; i < attempts; i++) {
+        const x = minX + Math.random() * (maxX - minX);
+        const y = minY + Math.random() * (maxY - minY);
         if (this.fits(x, y, r, others)) return { x, y };
       }
+      return null;
+    }
+
+    const maxDist = root.r - r;
+    if (maxDist < 0) return null;
+    for (let i = 0; i < 80; i++) {
+      const angle = Math.random() * 2 * Math.PI;
+      const dist = Math.sqrt(Math.random()) * maxDist;
+      const x = root.x + Math.cos(angle) * dist;
+      const y = root.y + Math.sin(angle) * dist;
+      if (!this.inBounds(x, y, r, bounds)) continue;
+      if (this.fits(x, y, r, others)) return { x, y };
     }
     return null;
   }
@@ -268,9 +300,9 @@ class BubbleDiagram {
     });
   }
 
-  setMinHeight(px) {
+  setMinHeight(height) {
     const before = this.container.clientHeight;
-    this.container.style.minHeight = px ? px + 'px' : '';
+    this.container.style.minHeight = height ? height + 'px' : '';
     const after = this.container.clientHeight;
     if (after !== before && this.o.onResize) this.o.onResize(after);
   }
@@ -282,16 +314,19 @@ class BubbleDiagram {
     // gemerkte Höhe dieser Ebene wiederherstellen (ohne Eintrag: Standardhöhe aus dem CSS)
     this.setMinHeight(this.heights.get(key) || 0);
 
-    const e = this.o.edge;
+    const scale = this.scale;
+    const e = this.o.edge * scale;
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const b0 = this.bounds();
     const base = (root.r / Math.sqrt(nodes.length)) * this.o.shrink;
     const maxR = Math.min(b0.w, b0.h) / 2 - e;            // größer als der Screen darf keine Blase sein
 
+    const measurements = this.measureMany(nodes.map((node) => this.o.label(node)));
     const items = nodes
-      .map((node) => {
+      .map((node, index) => {
         const isRoot = node === this.tree;
-        const minR = Math.max(this.measure(this.o.label(node)).r, this.o.minSize / 2);
+        const measured = measurements[index];
+        const minR = Math.max(measured.r, this.o.minSize * scale / 2);
 
         let place = this.places.get(node);
         // gemerkte Position passt nicht mehr in den Container: neu würfeln
@@ -302,13 +337,16 @@ class BubbleDiagram {
 
         let r = place ? place.r : Math.max(isRoot ? root.r : base, minR);
         if (!place && !isRoot) r = Math.min(r, Math.max(maxR, minR));
-        return { node, minR, isRoot, place, r };
+        return { node, minR, isRoot, place, r, textWidth: measured.w };
       })
       // Blasen mit gemerkter Position zuerst, dann große vor kleinen
       .sort((a, b) => (!!b.place - !!a.place) || (b.r - a.r));
 
     this.container.querySelectorAll('.bubble').forEach((b) => b.remove());
 
+    const additions = document.createDocumentFragment();
+    const transitions = [];
+    const plannedPositions = [];
     for (const it of items) {
       let rr = it.r;
       let spot;
@@ -319,27 +357,27 @@ class BubbleDiagram {
         spot = { x: root.x, y: root.y };                  // die Wurzel selbst sitzt an der Ursprungsstelle
       } else {
         // 1. Stufe: innerhalb der Wurzelblase, notfalls bis zur Textgröße verkleinern
-        spot = this.findSpot(root, rr, false);
+        spot = this.findSpot(root, rr, false, plannedPositions);
         while (!spot && rr > it.minR) {
           rr = Math.max(it.minR, rr * 0.9);
-          spot = this.findSpot(root, rr, false);
+          spot = this.findSpot(root, rr, false, plannedPositions);
         }
 
         // 2. Stufe: über die Wurzelblase hinaus, aber innerhalb des Containers
         if (!spot) {
-          spot = this.findSpot(root, rr, true);
+          spot = this.findSpot(root, rr, true, plannedPositions);
           while (!spot && rr > it.minR) {
             rr = Math.max(it.minR, rr * 0.9);
-            spot = this.findSpot(root, rr, true);
+            spot = this.findSpot(root, rr, true, plannedPositions);
           }
         }
 
         // 3. Stufe: Container schrittweise höher machen, bis die Blase passt
         let tries = 0;
-        while (!spot && tries++ < 40) {
+        while (!spot && tries++ < 12) {
           const hNow = this.container.clientHeight;
           this.setMinHeight(hNow + Math.max(rr * 2, hNow * 0.2));
-          spot = this.findSpot(root, rr, true);
+          spot = this.findSpot(root, rr, true, plannedPositions);
         }
 
         // Notlösung (sollte praktisch nie vorkommen): in den Container schieben, auch wenn es überlappt
@@ -355,20 +393,24 @@ class BubbleDiagram {
         this.places.set(it.node, { x: spot.x, y: spot.y, r: rr });
       }
 
+      plannedPositions.push({ x: spot.x, y: spot.y, r: rr });
       const child = document.createElement('div');
       child.className = 'bubble';
       child.style.width = child.style.height = rr * 2 + 'px';
       child._c = { x: spot.x, y: spot.y, r: rr };
       child._root = root;
       child._node = it.node;
-      this.decorate(child, it.node);
+      this.decorate(child, it.node, it.textWidth);
 
       child.style.left = origin.x - rr + 'px';
       child.style.top = origin.y - rr + 'px';
-      this.container.appendChild(child);
+      additions.appendChild(child);
+      transitions.push({ child, it, rr, spot });
+    }
 
-      void child.offsetWidth;                             // Reflow erzwingen, damit die Transition greift
-
+    this.container.appendChild(additions);
+    void this.container.offsetWidth;
+    for (const { child, it, rr, spot } of transitions) {
       child.style.left = spot.x - rr + 'px';
       child.style.top = spot.y - rr + 'px';
       this.startFill(child);

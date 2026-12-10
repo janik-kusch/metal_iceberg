@@ -19,9 +19,11 @@ const ground_ridge = [
 // Meeresgrund: Kontur abflachen (1 = wie Vorlage, 0 = komplett flach)
 const ground_FLATTEN = 0.65;
 const ground_BASE_Y = 55;
+const KELP_REFERENCE_SCALE = () => parseFloat(getComputedStyle(document.documentElement).fontSize) / 25;
 
 function ground_draw() {
-    const ground_dpr = window.devicePixelRatio || 1;
+    const dprCap = document.documentElement.classList.contains('low-performance') ? 1 : 1.5;
+    const ground_dpr = Math.min(window.devicePixelRatio || 1, dprCap);
     const ground_cssW = ground_canvas.clientWidth;
     const ground_cssH = ground_canvas.clientHeight;
     ground_canvas.width = ground_cssW * ground_dpr;
@@ -65,12 +67,12 @@ const KELP_DEFAULTS = {
   baseJitter: 0.12,       // zufällige Variation des Fußpunkts (Anteil der Bodenhöhe)
   fontFamily: 'KARIXBY',
   minTopMargin: '10vh',   // dein bisheriger margin-top aus dem CSS als Untergrenze
-  topGap: 32,             // zusätzlicher Mindestabstand in px über der Beschriftung
-  edgeMargin: 16,   // Mindestabstand zum linken/rechten Seitenrand in px
-  minGap: 24,       // Mindestabstand zwischen zwei Strängen in px (inkl. Beschriftung)
+  topGap: 32,             // zusätzlicher Mindestabstand im Referenzlayout
+  edgeMargin: 16,         // Mindestabstand zum linken/rechten Seitenrand im Referenzlayout
+  minGap: 24,             // Mindestabstand zwischen zwei Strängen im Referenzlayout
   xJitter: 0.4,     // zufällige Verschiebung, Anteil des freien Platzes (max. 0.5)
-    labelGap: 22,       // Abstand Kelpspitze → Text in px
-  bobAmplitude: 9,    // nur für die Platzberechnung, passend zu title-bob (-9px)
+  labelGap: 22,           // Abstand Kelpspitze → Text im Referenzlayout
+  bobAmplitude: 9,        // nur für die Platzberechnung, passend zur Titelbewegung
   letterDelay: 0.18,  // Sekunden Versatz von Buchstabe zu Buchstabe
     swayAmplitude: 0.1, // maximale seitliche Auslenkung der Spitze, Anteil der Kelpbreite
   swayPeriod: 15,       // Sekunden pro Schwingung (wie title-bob)
@@ -78,11 +80,11 @@ const KELP_DEFAULTS = {
    year: 2026,
   monthCount: 10,           // Januar bis Oktober
   startMonth: 1,            // 1 = Januar
-  sliderEdge: 16,           // Abstand des Bildes zum linken/rechten Rand in px
-  sliderHandleHeight: 98,   // Höhe des Regler-Bildes in px (Breite folgt dem Seitenverhältnis)
-  sliderBottom: 150,         // Abstand des Reglers zur Unterkante von .ground
+  sliderEdge: 16,           // Abstand des Bildes zum linken/rechten Rand im Referenzlayout
+  sliderHandleHeight: 98,   // Höhe des Regler-Bildes im Referenzlayout
+  sliderBottom: 150,        // Abstand des Reglers zur Unterkante von .ground
   snap: true,               // beim Loslassen auf den nächsten Monat einrasten
-  sliderLabelSize: 20,   // Schriftgröße des Monatsnamens in px
+  sliderLabelSize: 20,     // Schriftgröße des Monatsnamens im Referenzlayout
   monthNames: ['January', 'February', 'March', 'April', 'May', 'June',
                'July', 'August', 'September', 'October'],
 };
@@ -96,7 +98,7 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
     loadImage(imageSrc),
     loadImage(sliderImageSrc),
   ]);
-  try { await document.fonts.load(`16px ${cfg.fontFamily}`); } catch (e) {}
+  try { await document.fonts.load(`${16 * KELP_REFERENCE_SCALE()}px ${cfg.fontFamily}`); } catch (e) {}
 
   const rows = parseCSV(text);
   const N = cfg.monthCount;
@@ -178,12 +180,14 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
   function layout() {
     const W = ground.clientWidth;
     const G = ground.clientHeight;
-    const dpr = window.devicePixelRatio || 1;
+    const dprCap = document.documentElement.classList.contains('low-performance') ? 1 : 1.5;
+    const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
+    const scale = KELP_REFERENCE_SCALE();
 
     const tileW = W * cfg.tileWidthRatio;
     const tileH = tileW * img.naturalHeight / img.naturalWidth;
     const step = tileH * (1 - cfg.overlap);
-    const fontSize = Math.min(18, Math.max(11, W * 0.011));
+    const fontSize = Math.min(18 * scale, Math.max(11 * scale, W * 0.011));
     const lineH = fontSize * 1.3;
     const amp = reduceMotion ? 0 : cfg.swayAmplitude * tileW;
     const measure = t => { ctx.font = `${fontSize}px ${cfg.fontFamily}, sans-serif`; return ctx.measureText(t).width; };
@@ -203,11 +207,11 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
     const maxStack = Math.max(0, ...placed.map(s => s.height));
     const canvasHeadroom = maxStack + G * cfg.baseJitter;
     const H = G + canvasHeadroom;
-    const labelSpace = cfg.labelGap + 2 * lineH + cfg.bobAmplitude + 4;
+    const labelSpace = (cfg.labelGap + cfg.bobAmplitude + 4) * scale + 2 * lineH;
 
     // Seitenabstand nach dem höchstmöglichen Kelp (alle Monate), damit die Seite nicht springt
     const stableHeadroom = tileH + (maxTilesAll - 1) * step + G * cfg.baseJitter;
-    ground.style.marginTop = `max(${cfg.minTopMargin}, ${Math.ceil(stableHeadroom + labelSpace + cfg.topGap)}px)`;
+    ground.style.marginTop = `max(${cfg.minTopMargin}, ${Math.ceil(stableHeadroom + labelSpace + cfg.topGap * scale)}px)`;
 
     canvas.style.height = H + 'px';
     canvas.width = Math.round(W * dpr);
@@ -221,7 +225,7 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
       Object.assign(el.style, {
         display: 'block',
         left: `${s.x}px`,
-        bottom: `${H - tipY + cfg.labelGap}px`,
+        bottom: `${H - tipY + cfg.labelGap * scale}px`,
         fontSize: `${fontSize}px`,
       });
       visible.add(s.genre);
@@ -263,10 +267,14 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
   }
 
   /* ---------- Monats-Regler (Bild per Drag & Drop) ---------- */
-  const handleH = cfg.sliderHandleHeight;
-  const handleW = handleH * sliderImg.naturalWidth / sliderImg.naturalHeight;
-  const labelH = Math.ceil(cfg.sliderLabelSize * 1.3);
-  const labelGap = 6;   // Abstand Bild → Monatsname in px
+  let scale = KELP_REFERENCE_SCALE();
+  let sliderEdge = cfg.sliderEdge * scale;
+  let sliderBottom = cfg.sliderBottom * scale;
+  let sliderLabelSize = cfg.sliderLabelSize * scale;
+  let handleH = cfg.sliderHandleHeight * scale;
+  let handleW = handleH * sliderImg.naturalWidth / sliderImg.naturalHeight;
+  let labelH = Math.ceil(sliderLabelSize * 1.3);
+  let labelGap = 6 * scale;
 
   const handle = document.createElement('img');
   handle.className = 'month-handle';
@@ -275,7 +283,7 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
   handle.draggable = false;
   Object.assign(handle.style, {
     position: 'absolute', left: '0',
-    bottom: `${cfg.sliderBottom + labelH + labelGap}px`,   // Platz für den Monatsnamen darunter
+    bottom: `${sliderBottom + labelH + labelGap}px`,
     width: `${handleW}px`, height: `${handleH}px`,
     cursor: 'grab', touchAction: 'none', userSelect: 'none', webkitUserSelect: 'none',
     willChange: 'transform',
@@ -285,19 +293,35 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
   const label = document.createElement('div');
   label.className = 'month-label';
   Object.assign(label.style, {
-    position: 'absolute', left: '0', bottom: `${cfg.sliderBottom}px`,
-    fontFamily: `${cfg.fontFamily}, sans-serif`, fontSize: `${cfg.sliderLabelSize}px`,
+    position: 'absolute', left: '0', bottom: `${sliderBottom}px`,
+    fontFamily: `${cfg.fontFamily}, sans-serif`, fontSize: `${sliderLabelSize}px`,
     lineHeight: '1.3', color: '#fff', whiteSpace: 'nowrap',
     pointerEvents: 'none', userSelect: 'none', willChange: 'transform',
   });
   ground.appendChild(label);
 
+  const updateSliderMetrics = () => {
+    scale = KELP_REFERENCE_SCALE();
+    sliderEdge = cfg.sliderEdge * scale;
+    sliderBottom = cfg.sliderBottom * scale;
+    sliderLabelSize = cfg.sliderLabelSize * scale;
+    handleH = cfg.sliderHandleHeight * scale;
+    handleW = handleH * sliderImg.naturalWidth / sliderImg.naturalHeight;
+    labelH = Math.ceil(sliderLabelSize * 1.3);
+    labelGap = 6 * scale;
+    handle.style.width = `${handleW}px`;
+    handle.style.height = `${handleH}px`;
+    handle.style.bottom = `${sliderBottom + labelH + labelGap}px`;
+    label.style.bottom = `${sliderBottom}px`;
+    label.style.fontSize = `${sliderLabelSize}px`;
+  };
+
   const setTransition = v => { handle.style.transition = v; label.style.transition = v; };
 
   let p = monthIdx / (N - 1);   // Position 0 (links, Januar) .. 1 (rechts, Oktober)
   const range = () => {
-    const min = cfg.sliderEdge;
-    const max = Math.max(min, ground.clientWidth - cfg.sliderEdge - handleW);
+    const min = sliderEdge;
+    const max = Math.max(min, ground.clientWidth - sliderEdge - handleW);
     return { min, max, len: max - min };
   };
   const monthFromP = () => Math.round(p * (N - 1));
@@ -312,8 +336,8 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
     const lw = label.offsetWidth;
     const W = ground.clientWidth;
     const lx = Math.min(
-      Math.max(left + handleW / 2 - lw / 2, cfg.sliderEdge),
-      Math.max(cfg.sliderEdge, W - cfg.sliderEdge - lw)
+      Math.max(left + handleW / 2 - lw / 2, sliderEdge),
+      Math.max(sliderEdge, W - sliderEdge - lw)
     );
     label.style.transform = `translateX(${lx}px)`;
   };
@@ -354,16 +378,48 @@ async function initKelpChart({ container, csvText, csvUrl, imageSrc, sliderImage
   handle.addEventListener('pointercancel', endDrag);
 
   /* ---------- Start ---------- */
+  updateSliderMetrics();
   placeHandle();
   applyMonth(monthIdx);
 
-  const onResize = () => { placeHandle(); layout(); };
+  const onResize = () => { updateSliderMetrics(); placeHandle(); layout(); };
   new ResizeObserver(onResize).observe(ground);
+  window.addEventListener('performancequalitychange', onResize);
 
-  if (!reduceMotion) {
-    const frame = now => { draw(now); requestAnimationFrame(frame); };
-    requestAnimationFrame(frame);
-  }
+  let visible = false;
+  let running = false;
+  let frameId = 0;
+  let frameTimer = 0;
+
+  const updateAnimationState = () => {
+    const shouldRun = !reduceMotion && visible && document.visibilityState === 'visible';
+    if (shouldRun === running) return;
+    running = shouldRun;
+    if (running) {
+      frameId = requestAnimationFrame(frame);
+    } else {
+      clearTimeout(frameTimer);
+      cancelAnimationFrame(frameId);
+      frameTimer = 0;
+      frameId = 0;
+    }
+  };
+
+  const frame = now => {
+    frameId = 0;
+    if (!running) return;
+    draw(now);
+    frameTimer = window.setTimeout(() => {
+      frameTimer = 0;
+      if (running) frameId = requestAnimationFrame(frame);
+    }, document.documentElement.classList.contains('low-performance') ? 1000 / 20 : 1000 / 30);
+  };
+
+  new IntersectionObserver(entries => {
+    visible = entries[0].isIntersecting;
+    updateAnimationState();
+  }).observe(ground);
+  document.addEventListener('visibilitychange', updateAnimationState);
 
   return {
     render: onResize,
@@ -390,7 +446,7 @@ function syncDelays(el, letterDelay) {
   // kurz unsichtbar einblenden, damit die Positionen messbar sind
   el.style.visibility = 'hidden';
   el.style.display = 'block';
-  el.style.fontSize = '16px';
+  el.style.fontSize = `${16 * KELP_REFERENCE_SCALE()}px`;
 
   const lines = [...el.querySelectorAll('.kelp-line')].map(line =>
     [...line.children].map(span => ({ span, cx: span.offsetLeft + span.offsetWidth / 2 }))
@@ -422,13 +478,16 @@ function syncDelays(el, letterDelay) {
 }
 
 function placeStacks(cands, W, cfg) {
-  const avail = W - 2 * cfg.edgeMargin;
+  const scale = KELP_REFERENCE_SCALE();
+  const edgeMargin = cfg.edgeMargin * scale;
+  const minGap = cfg.minGap * scale;
+  const avail = W - 2 * edgeMargin;
   const byPriority = [...cands].sort((a, b) => b.ms - a.ms);
 
   const chosen = new Set();
   let used = 0;
   for (const c of byPriority) {
-    const need = c.footprint + (chosen.size ? cfg.minGap : 0);
+    const need = c.footprint + (chosen.size ? minGap : 0);
     if (used + need <= avail) { chosen.add(c); used += need; }
   }
 
@@ -437,11 +496,11 @@ function placeStacks(cands, W, cfg) {
   if (!n) return [];
 
   const extra = (avail - used) / (n + 1);        // freier Platz, gleichmäßig verteilt
-  let cursor = cfg.edgeMargin + extra;
+  let cursor = edgeMargin + extra;
   return row.map(c => {
     const jitter = (hash01(c.genre, 1) - 0.5) * 2 * extra * Math.min(cfg.xJitter, 0.5);
     const x = cursor + c.footprint / 2 + jitter;
-    cursor += c.footprint + cfg.minGap + extra;
+    cursor += c.footprint + minGap + extra;
     return { ...c, x };
   });
 }
@@ -531,6 +590,7 @@ function aggregateGenres(rows, monthNum, year) {
 
 ground_draw();
 window.addEventListener('resize', ground_draw);
+window.addEventListener('performancequalitychange', ground_draw);
 
 initKelpChart({
     container: '.ground',
