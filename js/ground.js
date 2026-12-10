@@ -80,7 +80,7 @@ const KELP_DEFAULTS = {
    year: 2026,
   monthCount: 10,           // Januar bis Oktober
   startMonth: 1,            // 1 = Januar
-  sliderEdge: 16,           // Abstand des Bildes zum linken/rechten Rand im Referenzlayout
+  sliderEdge: 92,           // Abstand des Bildes zum linken/rechten Rand im Referenzlayout
   sliderHandleHeight: 98,   // Höhe des Regler-Bildes im Referenzlayout
   sliderBottom: 150,        // Abstand des Reglers zur Unterkante von .ground
   snap: true,               // beim Loslassen auf den nächsten Monat einrasten

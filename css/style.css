@@ -111,7 +111,7 @@ body {
   #funfactsPanel {
     grid-column: 1;
     justify-self: start;
-    height: calc(6.32rem * var(--s));
+    height: calc(9rem * var(--s));
     padding: calc(0.96rem * var(--s)) var(--pad);
     border-width: calc(0.2rem * var(--s)) calc(0.2rem * var(--s)) 0 0;
     border-top-right-radius: calc(0.6rem * var(--s));

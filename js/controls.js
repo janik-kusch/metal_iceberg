@@ -5,7 +5,7 @@ const controls = document.getElementById('scrollControls');
 const depthEl = document.getElementById('depthPanel');
 const factEl = document.getElementById('funfactText');
 
-const SPEED = 250;            // Pixel pro Sekunde – kleiner = langsamer
+const SPEED = window.innerHeight * 0.4;            // Pixel pro Sekunde – kleiner = langsamer
 const EDGE_TOLERANCE = 2;
 
 // Tiefe: 1 gescrollter Pixel = METERS_PER_PIXEL Meter.
@@ -16,34 +16,34 @@ const MAX_DEPTH_SIDE = null;
 
 const FACT_STEP = 400;       // alle 400 Meter ein neuer Fakt
 const FACTS = [
-    /*     0 m */ 'Almost all photosynthesis in the ocean happens above about 200 meters.',
-    /*   400 m */ 'Twilight zone: at night, many animals rise to the surface to feed.',
-    /*   800 m */ 'Below about 1000 meters no sunlight arrives. Light here is made by animals.',
-    /*  1200 m */ 'Bioluminescence is common: many deep-sea animals make their own light.',
-    /*  1600 m */ 'The pressure here is over 160 times the pressure at the surface.',
-    /*  2000 m */ 'Sperm whales dive over 2000 meters to hunt giant squid.',
-    /*  2400 m */ 'Anglerfish lure prey with a glowing light. Only the females hunt.',
-    /*  2800 m */ 'Cuvier\'s beaked whale holds the mammal dive record: almost 3000 meters.',
-    /*  3200 m */ 'The water is only a few degrees above freezing here.',
-    /*  3600 m */ 'The Titanic lies at about 3800 meters, in total darkness.',
-    /*  4000 m */ 'The average ocean depth is around 3700 meters. You are already deeper.',
-    /*  4400 m */ 'Marine snow: dead plankton and debris constantly sink down from above.',
-    /*  4800 m */ 'Sea cucumbers often make up most of the animal mass on the deep seafloor.',
-    /*  5200 m */ 'Metal nodules on the seafloor grow only a few millimeters per million years.',
-    /*  5600 m */ 'A whale carcass can feed an entire ecosystem for decades.',
-    /*  6000 m */ 'The hadal zone starts here. It is named after Hades, the Greek god of the underworld.',
-    /*  6400 m */ 'The pressure here is over 600 times the pressure at the surface.',
-    /*  6800 m */ 'Snailfish are the deepest fish known, living down to about 8000 meters.',
-    /*  7200 m */ 'Amphipods, small shrimp-like crustaceans, thrive even in the deepest trenches.',
-    /*  7600 m */ 'Deep-sea animals use a molecule called TMAO to keep their proteins stable.',
-    /*  8000 m */ 'The deepest fish ever filmed swam at about 8300 meters, off Japan.',
-    /*  8400 m */ 'Most of the seafloor has still never been mapped in high detail.',
-    /*  8800 m */ 'Far fewer people have visited the deepest point of the ocean than have been to space.',
-    /*  9200 m */ 'Mount Everest would fit under water here, with room to spare.',
-    /*  9600 m */ 'The Mariana Trench is about 2550 kilometers long.',
-    /* 10000 m */ 'The Challenger Deep, the deepest known point, lies at about 10900 meters.',
-    /* 10400 m */ 'Plastic has been found even in the deepest trench.',
-    /* 10800 m */ 'The pressure at the bottom is over 1000 times the pressure at the surface.'
+    /*     0 m */ 'Fast die gesamte Photosynthese im Ozean findet oberhalb von etwa 200 Metern statt.',
+    /*   400 m */ 'Daemmerzone: Nachts steigen viele Tiere zum Fressen an die Oberflaeche auf.',
+    /*   800 m */ 'Unterhalb von etwa 1000 Metern kommt kein Sonnenlicht mehr an. Licht erzeugen hier die Tiere.',
+    /*  1200 m */ 'Biolumineszenz ist weit verbreitet: Viele Tiefseetiere erzeugen ihr eigenes Licht.',
+    /*  1600 m */ 'Der Druck ist hier mehr als 160-mal so hoch wie an der Oberflaeche.',
+    /*  2000 m */ 'Pottwale tauchen ueber 2000 Meter tief, um Riesenkalmare zu jagen.',
+    /*  2400 m */ 'Anglerfische locken Beute mit einem Leuchtorgan an. Nur die Weibchen jagen.',
+    /*  2800 m */ 'Der Cuvier-Schnabelwal haelt den Tauchrekord unter Saeugetieren: fast 3000 Meter.',
+    /*  3200 m */ 'Das Wasser ist hier nur wenige Grad ueber dem Gefrierpunkt.',
+    /*  3600 m */ 'Die Titanic liegt in etwa 3800 Metern Tiefe, in voelliger Dunkelheit.',
+    /*  4000 m */ 'Der Ozean ist im Schnitt rund 3700 Meter tief. Du bist schon tiefer.',
+    /*  4400 m */ 'Meeresschnee: Totes Plankton und andere Ueberreste sinken staendig von oben herab.',
+    /*  4800 m */ 'Seegurken machen oft den Grossteil der tierischen Masse auf dem Tiefseeboden aus.',
+    /*  5200 m */ 'Metallknollen am Meeresboden wachsen nur wenige Millimeter pro Million Jahre.',
+    /*  5600 m */ 'Ein Walkadaver kann ein ganzes Oekosystem jahrzehntelang ernaehren.',
+    /*  6000 m */ 'Hier beginnt das Hadal. Es ist nach Hades benannt, dem griechischen Gott der Unterwelt.',
+    /*  6400 m */ 'Der Druck ist hier mehr als 600-mal so hoch wie an der Oberflaeche.',
+    /*  6800 m */ 'Scheibenbaeuche sind die am tiefsten lebenden bekannten Fische, bis etwa 8000 Meter.',
+    /*  7200 m */ 'Flohkrebse, kleine garnelenaehnliche Krebstiere, gedeihen selbst in den tiefsten Graeben.',
+    /*  7600 m */ 'Tiefseetiere nutzen ein Molekuel namens TMAO, um ihre Proteine stabil zu halten.',
+    /*  8000 m */ 'Der am tiefsten gefilmte Fisch schwamm in etwa 8300 Metern Tiefe vor Japan.',
+    /*  8400 m */ 'Der groesste Teil des Meeresbodens wurde noch nie detailliert kartiert.',
+    /*  8800 m */ 'Am tiefsten Punkt des Ozeans waren weit weniger Menschen als im Weltraum.',
+    /*  9200 m */ 'Der Mount Everest wuerde hier komplett unter Wasser passen, mit Platz nach oben.',
+    /*  9600 m */ 'Der Marianengraben ist etwa 2550 Kilometer lang.',
+    /* 10000 m */ 'Das Challengertief, der tiefste bekannte Punkt, liegt in etwa 10900 Metern Tiefe.',
+    /* 10400 m */ 'Selbst im tiefsten Graben wurde schon Plastik gefunden.',
+    /* 10800 m */ 'Der Druck am Grund ist mehr als 1000-mal so hoch wie an der Oberflaeche.'
 ];
 
 let direction = 0; // 1 = runter, -1 = hoch, 0 = aus
