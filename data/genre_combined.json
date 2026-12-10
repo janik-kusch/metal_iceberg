@@ -29,6 +29,7 @@
   },
   {
     "text": "Metalcore",
+    "info": "Das Genre über das ich Metal kennegelernt habe und immernoch am Meisten höre. Eine Metal-Adaption des Hardcore Punks mit einer wilden Mischung aus klaren Stimmen und harten Screams.",
     "value": 19.6428,
     "value_base": 311347986,
     "children": [
@@ -1293,6 +1294,7 @@
   },
   {
     "text": "Melodic Death Metal",
+    "info": "Der Runner-Up des Jahres. Vor diesem Jahr kaum gehört, aber nun auf Platz 2. Die melodischen Ansätze von Heavy Metal kombiniert mit der Aggression von Death Metal trifft für mich einen Sweet Spot.",
     "value": 12.4415,
     "value_base": 197204989,
     "children": [
@@ -2371,6 +2373,7 @@
   },
   {
     "text": "Power Metal",
+    "info": "Old Time Favorite. Seit dem ich Metal höre dabei und immer wieder gut. Der thetralische und dramatische Stil findet sehr viel Anklang in meinen Ohren.",
     "value": 11.6093,
     "value_base": 184013237,
     "children": [
@@ -4797,6 +4800,7 @@
   },
   {
     "text": "Groove Metal",
+    "info": "Überraschend Hoch, da das Genre für mich ein klares On/Off Ding ist und eher phasenweise in meinen Playlists landet.",
     "value": 7.7471,
     "value_base": 122796011,
     "children": [
@@ -5413,6 +5417,7 @@
   },
   {
     "text": "Folk Metal",
+    "info": "Ich mag Folk. Ich mag Metal. Also mag ich natürlich auch Folk Metal. Eluveitie ist eindeutig einer meiner persönlichen Top-Bands.",
     "value": 6.6332,
     "value_base": 105140260,
     "children": [
@@ -6642,6 +6647,7 @@
   },
   {
     "text": "Neue Deutsche Härte",
+    "info": "Kraftvolle Härte mit sozialkritischen Einflüssen haben schon an manchen Tagen mein Ohr bereichert. Hämatom war die erste Band, die ich je Live gesehen habe.",
     "value": 6.227,
     "value_base": 98700678,
     "children": [
@@ -7120,6 +7126,7 @@
   },
   {
     "text": "Heavy Metal",
+    "info": "Old and Classic. Das Genre was maßgebend an der Entstehung des Metals beteiligt war, darf natürlich auch nicht fehlen.",
     "value": 5.9375,
     "value_base": 94113149,
     "children": [
@@ -8051,6 +8058,7 @@
   },
   {
     "text": "Nu-Metal",
+    "info": "Auch wenn Hip Hop und Rap eher nicht mein Ding sind, machen die Genres Spaß zu hören in der Aufbereitung eines Metal-Konstruktes.",
     "value": 5.5692,
     "value_base": 88274123,
     "children": [
@@ -8740,6 +8748,7 @@
   },
   {
     "text": "Electronicore",
+    "info": "Eine Fusion aus Electronic und Metalcore. Energie geladende Lieder gemischt mit Riffs und Screams machen einfach Spaß zu hören.",
     "value": 3.7179,
     "value_base": 58930907,
     "children": [
@@ -9092,6 +9101,7 @@
   },
   {
     "text": "Symphonic Power Metal",
+    "info": "Orchestra meets Metal. Als großer Fan von Soundtracks und diverser klassischer Stücke, holt Symphonic Metal mich so schon ab. Das gemischt mit einer Prise Power Metal ist dann natürlich noch besser.",
     "value": 3.0389,
     "value_base": 48167758,
     "children": [
@@ -9543,6 +9553,7 @@
   },
   {
     "text": "Symphonic Gothic Metal",
+    "info": "Sehr ähnlich zu Symphonic Power Metal. Nur atmosphärischer statt energetisch.",
     "value": 2.9725,
     "value_base": 47115878,
     "children": [
@@ -9784,6 +9795,7 @@
   },
   {
     "text": "Deathcore",
+    "info": "Nicht ganz so weit Oben wie seine Ursprünge Metalcore und Death Metal, aber immer noch ein würdiger Vertreter meines Musikgeschmackes.",
     "value": 2.8284,
     "value_base": 44831733,
     "children": [
@@ -9966,6 +9978,7 @@
   },
   {
     "text": "Industrial Metal",
+    "info": "Die eine oder andere Überschneidung zur Neuen Deutschen Härte, da es als Obergenre zählt. Im Allgemein nicht mein Favorit, da schon eher den abgrenzenten Bereich der Neuen Deutschen Härte.",
     "value": 1.6158,
     "value_base": 25611843,
     "children": [
@@ -10124,6 +10137,7 @@
   },
   {
     "text": "Viking Metal",
+    "info": "Die Spezialisierung von Folk Metal auf nordische Themen und nordischen Folk. Wollten wir uns nicht alle schonmal wie ein Vikinger fühlen?",
     "value": 1.5176,
     "value_base": 24054808,
     "children": [
@@ -10327,6 +10341,7 @@
   },
   {
     "text": "Symphonic Metal",
+    "info": "Ein weiterer Fall in dem ich die spezielleren Sub-Genres mehr höre, als das allgemeine Genre. Nichts deso trotz hat Symphonic Metal ein Platz in meinem Herzen, auch wenn dieses Jahr mehr Sub-Genres gehört wurden.",
     "value": 1.4072,
     "value_base": 22304229,
     "children": [
@@ -10723,6 +10738,7 @@
   },
   {
     "text": "Trance Metal",
+    "info": "Eine Variation des Electronicores, den ich grade Pizza Samurai Cats in diesem Jahr für mich entdeckt habe und damit relativ neu ist in dieser Auflistung.",
     "value": 1.4043,
     "value_base": 22259496,
     "children": [
@@ -10794,6 +10810,7 @@
   },
   {
     "text": "Gothic Metal",
+    "info": "Düstere und atmosphärische Lieder und Texte. Beschränk sich bei mir im Allgemein eher auf 2 Bands, aber wer weiß was in der Zukunft da noch dazu kommt.",
     "value": 1.0686,
     "value_base": 16937451,
     "children": [
@@ -11055,6 +11072,7 @@
   },
   {
     "text": "Progressive Metalcore",
+    "info": "Ich mag halt das eine Spiritbox Album, was kann ich anderese dazu sagen.",
     "value": 1.0593,
     "value_base": 16790376,
     "children": [
@@ -11129,6 +11147,7 @@
   },
   {
     "text": "Vocaloid Metal",
+    "info": "Eines meiner spezielleren Genres. Vocaloid ist eine japanische Software, welche mit Synthesizer Texte und Stimmen in Gesang umwandelt. Nicht für jeden gedacht, aber mich holt es ab.",
     "value": 0.8412,
     "value_base": 13333984,
     "children": [
@@ -11200,6 +11219,7 @@
   },
   {
     "text": "Alternative Metal",
+    "info": "Gerne in der Diskussion ob das hier wirklich Metal ist, aber ich sage: mir egal, es sind Gitarre, es gibt Screams, ich mag es.",
     "value": 0.8404,
     "value_base": 13320881,
     "children": [
@@ -11309,6 +11329,7 @@
   },
   {
     "text": "Speed Metal",
+    "info": "Ein alljährliches Hören von The Bard's Song mus schon drin sein. Ansonsten bis auf das deutsche Urgestein Blind Guardian eher weniger mein Genre.",
     "value": 0.4936,
     "value_base": 7823249,
     "children": [
@@ -11425,6 +11446,7 @@
   },
   {
     "text": "Progressive Metal",
+    "info": "Schleicht sich hier noch in die Liste rein. Das Progressiv bezieht sich hierbei weniger auf die Texte und den sozialen Aspekt, sondern eher auf die Art der Komposition.",
     "value": 0.4008,
     "value_base": 6352117,
     "children": [
@@ -11473,6 +11495,7 @@
   },
   {
     "text": "Thrash Metal",
+    "info": "Ein bisschen überrascht, dass das Genre teil meiner Liste ist. Habe Trivium nie in dem Rahmen wahrgenommen, ist aber trotzdem eine gute Band.",
     "value": 0.3701,
     "value_base": 5866550,
     "children": [

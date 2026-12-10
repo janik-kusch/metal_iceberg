@@ -417,6 +417,50 @@ function asciiUmlauts(text) {
   });
 }
 
+function animateText(el, text, step = 0.18) {
+  const inner = document.createElement('div');
+
+  text.split('\n').forEach((part) => {
+    const line = document.createElement('div');
+    part.split(' ').forEach((word, w) => {
+      if (w) line.append(' ');
+      const wordEl = document.createElement('span');
+      wordEl.className = 'word';                  // hält das Wort beim Umbruch zusammen
+      for (const char of word) {
+        const letter = document.createElement('span');
+        letter.className = 'letter';
+        letter.textContent = char;
+        wordEl.append(letter);
+      }
+      line.append(wordEl);
+    });
+    inner.append(line);
+  });
+
+  el.replaceChildren(inner);
+  
+
+  // Delay pro sichtbarer Zeile neu zählen
+  const sync = () => {
+    let top = null;
+    let i = 0;
+    inner.querySelectorAll('.word').forEach((word) => {
+      if (word.offsetTop !== top) {
+        top = word.offsetTop;                     // neue Zeile
+        i = 0;
+      } else {
+        i++;                                      // Leerzeichen mitzählen
+      }
+      word.querySelectorAll('.letter').forEach((letter) => {
+        letter.style.animationDelay = (i++ * step).toFixed(2) + 's';
+      });
+    });
+  };
+  
+  new ResizeObserver(sync).observe(inner);        // läuft nach dem Layout und bei Größenänderung
+  document.fonts.ready.then(sync);
+}
+
 let sum_music_time = 0;
 let genres = [];
 fetch("./data/genre_combined.json").then(response => response.json())
@@ -426,18 +470,36 @@ fetch("./data/genre_combined.json").then(response => response.json())
       sum_music_time = genre.totalMilliseconds;
       genres = genre.genres;
     } else {
-      let div = document.createElement("div");
+      // Wrapper (Flexbox)
+      const wrapper = document.createElement("div");
+      wrapper.className = "bubble-wrapper";
+
+      // Text-Div
+      const textBox = document.createElement("div");
+      textBox.className = "bubble-info";
+      animateText(textBox, asciiUmlauts(genre.info));  // hier deinen Text einsetzen
+
+      // Diagramm-Div
+      const div = document.createElement("div");
       div.className = "bubble-diagramm";
       div.id = genre.text;
+
+      // Reihenfolge = Anordnung von links nach rechts
+      wrapper.append(textBox, div);
+
       new BubbleDiagram(div, genre, {
-          colors: getColors(),
-          label: (node) => asciiUmlauts(
-            genres.includes(node.text)
-              ? node.text + '\n' + Math.round(node.value_base / 1000 / 60 / 60) + ' Stunden'
-              : node.text + '\n' + Math.round(node.value_base / 1000 / 60) + ' Minuten'
-          ),
+        colors: getColors(),
+        label: (node) => asciiUmlauts(
+          genres.includes(node.text)
+            ? node.text + '\n' + Math.round(node.value_base / 1000 / 60 / 60) + ' Stunden'
+            : node.text + '\n' + Math.round(node.value_base / 1000 / 60) + ' Minuten'
+        ),
+        randomLeft: false,   // sonst überschreibt der Zufallswert --bubble-left
+        edge: 20,            // sonst bleibt im schmaleren Diagramm kaum Platz
+        colors: getColors(),
       });
-      document.getElementById('diagram-genres').append(div)
+
+      document.getElementById('diagram-genres').append(wrapper);
     }
   } 
 

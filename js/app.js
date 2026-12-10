@@ -9,22 +9,40 @@ function createSpan(innerHTML, css_class){
     return span;
 }
 
-function initTitle() {
-    const box = document.querySelector(".title-box");
-    box.replaceChildren(); 
-    let delay = 0;
-    for (let c of title) {
-        box.append(createSpan((c == " ") ? "&nbsp" : c, "animation-delay: " + delay + "s;"));
-        delay += 0.18;
-    }
+function fillTitle(box, text) {
+    const words = text.split(" ").map((word) => {
+        const wordEl = createSpan("", "");
+        wordEl.className = "word";
+        for (const c of word) wordEl.append(createSpan(c, ""));
+        return wordEl;
+    });
+    box.replaceChildren(...words);
 
-    const subbox = document.querySelector(".subtitle-box");
-    subbox.replaceChildren(); 
-    delay = 0;
-    for (let c of subtitle) {
-        subbox.append(createSpan((c == " ") ? "&nbsp" : c, "animation-delay: " + delay + "s;"));
-        delay += 0.18;
-    }
+    // Delay in jeder Zeile neu zählen, damit die Zeilen synchron schwingen
+    const sync = () => {
+        let top = null;
+        let i = 0;
+        for (const word of words) {
+            if (word.offsetTop !== top) {
+                top = word.offsetTop;
+                i = 0;
+            } else {
+                i++;                      // Leerzeichen mitzählen
+            }
+            for (const letter of word.children) {
+                letter.style.animationDelay = (i++ * 0.18).toFixed(2) + "s";
+            }
+        }
+    };
+
+    new ResizeObserver(sync).observe(box);
+    document.fonts.ready.then(sync);
+}
+
+
+function initTitle() {
+    fillTitle(document.querySelector(".title-box"), title);
+    fillTitle(document.querySelector(".subtitle-box"), subtitle);
 }
 
 

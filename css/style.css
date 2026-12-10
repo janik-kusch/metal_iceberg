@@ -238,66 +238,59 @@ body {
 
 
 .title-box,
-.subtitle-box{
-    height: fit-content;
-    width: auto;
+.subtitle-box {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: center;
     align-items: center;
-    padding-top: 30px;
-    margin: 0px;
+    column-gap: 0.5em;
+    margin: 0;
+    padding: 30px 16px 0;
+    line-height: 1.2;
 }
 
-.title{
+.title-box { font-size: clamp(28px, min(5.5vw, 8vh), 90px); }
+
+.subtitle-box {
+    font-size: clamp(16px, min(3.2vw, 5vh), 50px);
+    margin-bottom: 10vh;
+}
+
+.title,
+.sub-title {
     font-family: var(--font-body);
     color: var(--font-blue);
-    align-items: center;
-    
 }
 
-.sub-title{
-    font-family: var(--font-body);
-    color:  var(--font-blue);
-    align-items: center;
-}
-
-.title-box span, 
+.title-box span,
 .subtitle-box span,
-.kelp-label span{
-    animation: 7s ease-in-out infinite title-bob;
+.kelp-label span {
     display: inline-block;
-    padding-left: 3px;
-    padding-right: 3px;
-    
+    animation: 7s ease-in-out infinite title-bob;
+    font-family: KARIXBY;
     color: var(--font-blue);
     z-index: 1;
-    font-family: KARIXBY;
 }
 
-.kelp-label span {
-    padding-left: 0;
-    padding-right: 0;
-    color: #fff;
+.title-box span,
+.subtitle-box span {
+    padding: 0 0.05em;
 }
+
+.title-box .word,
+.subtitle-box .word {
+    display: flex;
+    padding: 0;
+    animation: none;
+}
+
+.kelp-label span { color: #fff; }
 
 .kelp-label {
     text-decoration: none;
     cursor: pointer;
     line-height: 1.3;
-}
-.kelp-label:hover span,
-.kelp-label:focus-visible span {
-    color: #fff;   /* oder eine andere Hervorhebung */
-}
-
-.subtitle-box span{
-    font-size: 5vh;
-    margin-bottom: 10vh;
-}
-
-.title-box span {
-    font-size: 8vh;
 }
 
 @keyframes title-bob {
@@ -402,17 +395,46 @@ body {
     #scrollControls { --s: 0.28; }
   }
 
-.bubble-diagramm {
-    position: relative; 
-    flex: 0 0 auto;     
-    width: 100%;
-    height: 70vh;      
-    margin-top: 30vh;    
-
-    /* Startblase (pro Diagramm überschreibbar) */
-    --bubble-size: 65vb;
-    --bubble-left: 25%;
+.bubble-wrapper {
+    /* Maße hier, damit Text und Diagramm sie beide nutzen können */
+    --diagram-height: 70vh;
+    --diagram-top: 30vh;
+    --bubble-size: min(65vb, 48vw);   /* passt auch bei schmalem Fenster */
     --bubble-bottom: 0vh;
+
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+}
+
+.bubble-diagramm {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: var(--diagram-height);
+    margin-top: var(--diagram-top);
+    --bubble-left: 0px;               /* Blase direkt neben dem Text */
+}
+
+.bubble-info {
+    flex: 0 0 48%;                    /* Breite des Textes */
+    padding: 0 20px 0 40px;
+    font-size: clamp(16px, 1.5vw, 25px);
+    line-height: 1.3;
+    align-self: flex-start;
+
+    /* so hoch wie die Startblase und auf gleicher Höhe */
+    height: var(--bubble-size);
+    margin-top: calc(var(--diagram-top) + var(--diagram-height) - var(--bubble-bottom) - var(--bubble-size));
+
+    /* Text darin vertikal mittig */
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+
+    font-family: var(--font-body);
+    color: var(--bubble-text, #ebebeb);
+    white-space: pre-line;
 }
 
 .bubble {
@@ -635,3 +657,17 @@ body {
     height: 100%;
     display: block;
   }
+
+.bubble-info .word {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.bubble-info .letter {
+    display: inline-block;
+    animation: title-bob 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bubble-info .letter { animation: none; }
+}
