@@ -426,7 +426,7 @@ body {
     position: relative;
     width: 100%;
     max-width: 100rem;
-    margin-top: 5rem;
+    margin-top: 20rem;
     padding: clamp(0.8rem, 2vw, 1.5rem) clamp(0.75rem, 4vw, 3rem) calc(var(--tutorial-character-half) + 2rem);
 }
 
