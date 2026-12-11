@@ -75,30 +75,69 @@
     const height = container.clientHeight;
     if (!width || !height) return;
 
-    const slotWidth = width / buckets.length;
-    const maxDiameter = Math.min(height * 0.9, slotWidth * 0.9);
-    wrapper.style.setProperty('--bubble-size', `${maxDiameter}px`);
-    const minDiameter = Math.min(68, maxDiameter);
+    const probe = document.createElement('div');
+    probe.style.position = 'absolute';
+    probe.style.width = 'var(--bubble-size)';
+    probe.style.height = 'var(--bubble-size)';
+    probe.style.visibility = 'hidden';
+    wrapper.appendChild(probe);
+    let maxDiameter = probe.offsetWidth;
+    probe.remove();
+
+    if (!maxDiameter) return;
+    maxDiameter = Math.min(maxDiameter, height * 0.95);
+    const minDiameter = Math.min(150, maxDiameter);
     const maxBands = Math.max(...buckets.map((bucket) => bucket.bands));
     const totalBands = buckets.reduce((total, bucket) => total + bucket.bands, 0);
-    const diameters = buckets.map((bucket) =>
+    let diameters = buckets.map((bucket) =>
       Math.max(minDiameter, maxDiameter * Math.sqrt(bucket.bands / maxBands))
     );
-    const totalDiameter = diameters.reduce((total, diameter) => total + diameter, 0);
-    const gap = buckets.length > 1
-      ? Math.min(20, (width - totalDiameter) / (buckets.length - 1))
-      : 0;
-    let left = (width - totalDiameter - gap * (buckets.length - 1)) / 2;
+
+    const gap = 12;
+    const rightInset = Math.max(32, Math.min(80, width * 0.06));
+    const availableWidth = width - rightInset;
+    let clusterWidth = diameters.reduce((total, diameter) => total + diameter, 0)
+      + gap * (diameters.length - 1);
+
+    if (clusterWidth > availableWidth) {
+      const scale = availableWidth / clusterWidth;
+      diameters = diameters.map((diameter) =>
+        Math.max(44, diameter * scale)
+      );
+      clusterWidth = diameters.reduce((total, diameter) => total + diameter, 0)
+        + gap * (diameters.length - 1);
+    }
+
+    const ordered = buckets
+      .map((bucket, index) => ({ bucket, index, diameter: diameters[index] }))
+      .sort((a, b) => b.diameter - a.diameter);
+
+    const positions = new Map();
+    let left = Math.max(16, (availableWidth - clusterWidth) / 2);
+    ordered.forEach((item, orderIndex) => {
+      const { diameter } = item;
+      const verticalOffset = orderIndex === 0
+        ? 0
+        : orderIndex === 1
+          ? diameter * 0.18
+          : diameter * 0.42;
+      positions.set(item.index, {
+        left,
+        top: Math.max(0, height - diameter - verticalOffset),
+      });
+      left += diameter + gap;
+    });
+
     const bubbles = buckets.map((bucket, index) => {
       const diameter = diameters[index];
+      const position = positions.get(index);
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
       bubble.style.width = `${diameter}px`;
       bubble.style.height = `${diameter}px`;
-      bubble.style.left = `${left}px`;
-      bubble.style.top = `${height - diameter}px`;
+      bubble.style.left = `${position.left}px`;
+      bubble.style.top = `${position.top}px`;
       bubble.style.cursor = 'default';
-      left += diameter + gap;
       bubble.setAttribute(
         'aria-label',
         `${bucket.genres} ${bucket.genres === 1 ? 'Genre' : 'Genres'}: ${bucket.bands} ${bucket.bands === 1 ? 'Band' : 'Bands'}`
