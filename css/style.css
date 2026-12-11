@@ -111,7 +111,7 @@ body {
   #funfactsPanel {
     grid-column: 1;
     justify-self: start;
-    height: calc(6.32rem * var(--s));
+    height: calc(9rem * var(--s));
     padding: calc(0.96rem * var(--s)) var(--pad);
     border-width: calc(0.2rem * var(--s)) calc(0.2rem * var(--s)) 0 0;
     border-top-right-radius: calc(0.6rem * var(--s));
@@ -337,7 +337,7 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    min-height: 500vh;
+    min-height: 1500vh;
     z-index: -3;
     background: linear-gradient(
         to bottom,
@@ -436,10 +436,8 @@ body {
     bottom: 0;
     width: max-content;
     height: var(--tutorial-character-height);
-    opacity: 0;
-    transform: translateX(-110%);
-    transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.8s ease-out;
-    will-change: transform, opacity;
+    opacity: 1;
+
 }
 
 .tutorial-intro.is-visible .tutorial-character {
